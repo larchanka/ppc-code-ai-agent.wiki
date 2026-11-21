@@ -24,8 +24,9 @@ It brings modern agentic coding capabilities—reading files, writing files, tar
 
 | Section | Description |
 | :--- | :--- |
-| **[Installation Guide](Installation-Guide)** | One-click setup via `Install.command`, toolchain deployment, API key configuration, and troubleshooting. |
+| **[Installation Guide](Installation-Guide)** | One-click setup via `Install.command` / `modern-install.command`, toolchain deployment, API key configuration, and troubleshooting. |
 | **[User Guide & Slash Commands](User-Guide)** | How to use the interactive line editor, keyboard shortcuts, and slash commands (`/help`, `/new`, `/models`, etc.). |
+| **[Configuration & Environment](Configuration-&-Environment)** | Managing `~/.code-agent-env`, API keys, model overrides, safety modes, and custom curl/cacert settings. |
 | **[Model Providers](Model-Providers)** | Setting up Google Gemini (free tier), Anthropic Claude, and local OpenAI-compatible endpoints over LAN. |
 | **[Tools Reference](Tools-Reference)** | Detailed specifications and parameter references for the 5 built-in agent tools. |
 | **[Architecture & Internals](Architecture-&-Internals)** | System design, pure-Perl constraints, `MiniJSON` engine, and manifest assembly pipeline. |

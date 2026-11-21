@@ -9,6 +9,7 @@
 ---
 
 ### Configuration
+* **[Configuration & Environment](Configuration-&-Environment)**
 * **[Model Providers](Model-Providers)**
 * **[Tools Reference](Tools-Reference)**
 

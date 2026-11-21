@@ -17,6 +17,7 @@ Setting up `ppc-code-ai-agent` on your vintage PowerPC Mac requires no compilati
 
 The easiest method is running the interactive installer script.
 
+### On PowerPC Macs (OS X 10.4 Tiger / 10.5 Leopard)
 1. **Transfer the Repository**:
    Copy the folder onto your PowerPC Mac (via USB drive, AFP / SMB file sharing, or FTP).
 2. **Launch the Installer**:
@@ -35,6 +36,25 @@ The easiest method is running the interactive installer script.
    Open a **new** Terminal window (to reload `$PATH`) and type:
    ```bash
    code
+   ```
+
+### On Modern macOS (Intel / Apple Silicon) and Linux
+If installing on a modern Mac or Linux workstation:
+1. **Run the Modern Installer**:
+   ```bash
+   ./modern-install.command
+   ```
+2. **What `modern-install.command` Does**:
+   * Verifies host `perl` and system `curl` with modern TLS capabilities.
+   * Compiles `code-agent.pl` from `src/` via `build.pl`.
+   * Configures credentials in `~/.code-agent-env` (`0600` permissions).
+   * Creates `$HOME/bin/code-agent` and conditionally symlinks `$HOME/bin/code` (detecting and preserving Visual Studio Code's `code` CLI if present).
+   * Adds `$HOME/bin` to your shell profile (`~/.zshrc`, `~/.bashrc`, or `~/.bash_profile`).
+3. **Start the Agent**:
+   Open a new Terminal window and type:
+   ```bash
+   code-agent
+   # or 'code' if no collision with VS Code
    ```
 
 ---
@@ -95,7 +115,13 @@ Modern HTTPS APIs require TLS certificate verification:
 * Ensure `cacert.pem` exists in the expected path.
 * Set `export CLAUDE_CACERT="/path/to/cacert.pem"` to specify the path explicitly.
 
-### Changing Stored API Keys
-Your credentials are saved in `~/.code-agent-env`:
-* To view or edit: `nano ~/.code-agent-env`
-* To re-run the setup wizard: `rm ~/.code-agent-env && ./Install.command`
+### Changing Stored API Keys & Environment Settings
+Your credentials and configuration are saved in `~/.code-agent-env`:
+* **To view or edit**: `nano ~/.code-agent-env`
+* **To re-run the setup wizard**:
+  ```bash
+  rm ~/.code-agent-env
+  ./Install.command          # On PowerPC Tiger
+  # or ./modern-install.command  # On modern macOS / Linux
+  ```
+* For full configuration options, supported environment variables, and fallback rules, see **[Configuration & Environment](Configuration-&-Environment)**.

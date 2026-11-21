@@ -92,4 +92,8 @@ The startup banner and status line will explicitly show your local endpoint host
 You can switch models and providers at any point in a session:
 * Type `/models` to open the terminal menu and pick another model.
 * Type `/claude`, `/gemini`, or `/openai` to change provider.
-* **Context Preservation**: The conversation history so far is preserved and translated into the new provider's schema on the next turn.
+---
+
+## Persisting Provider Preferences
+
+All provider settings, default models, and API keys can be saved permanently in `~/.code-agent-env` so you don't need to export them every session. See **[Configuration & Environment](Configuration-&-Environment)** for configuration recipes and variable details.
