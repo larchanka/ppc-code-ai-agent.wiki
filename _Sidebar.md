@@ -11,6 +11,7 @@
 ### Configuration
 * **[Configuration & Environment](Configuration-&-Environment)**
 * **[Model Providers](Model-Providers)**
+* **[Skills & Custom Instructions](Skills-&-Custom-Instructions)**
 * **[Tools Reference](Tools-Reference)**
 
 ---

@@ -48,20 +48,21 @@ graph TD
 
 ## 3. Modular Source Tree (`src/`) & Build System
 
-The codebase is split into 10 modular files in `src/` concatenated in a strict manifest order by `build.pl`:
+The codebase is split into 11 modular files in `src/` concatenated in a strict manifest order by `build.pl`:
 
 | Order | Module | Core Responsibilities |
 | :--- | :--- | :--- |
-| 1 | `src/header.pl` | Pragmas, global configuration, color constants, environment loading, `$SYSTEM_PROMPT`. |
-| 2 | `src/json.pl` | Pure-Perl `MiniJSON` parser and serializer. |
-| 3 | `src/transport.pl` | `call_api` curl execution, shell quotation, certificate handling. |
-| 4 | `src/providers.pl` | Request building and response parsing for Anthropic, Gemini, and OpenAI. |
-| 5 | `src/models_menu.pl` | Interactive curses-like model selection menu. |
-| 6 | `src/session.pl` | Session lifecycle (`init_session`, `archive_session`), slash command dispatchers. |
-| 7 | `src/tools.pl` | Tool schemas, permission prompts (`confirm`, `confirm_tool`), `run_tool`. |
-| 8 | `src/terminal.pl` | Raw terminal line editor with history and ANSI cursor positioning. |
-| 9 | `src/ui.pl` | Two-tone banner (`show_banner`), tool summaries, thinking timers, `slow_print`. |
-| 10 | `src/main.pl` | Guarded entrypoint (`unless (caller)`) and main conversation REPL loop. |
+| 1 | `src/header.pl` | Pragmas, global configuration, color constants, environment loading. |
+| 2 | `src/prompts.pl` | `$SYSTEM_PROMPT`, sub-agent prompts, `AGENTS.md` discovery, and `SKILL.md` frontmatter indexing (`<available_skills>`). |
+| 3 | `src/json.pl` | Pure-Perl `MiniJSON` parser and serializer. |
+| 4 | `src/transport.pl` | `call_api` curl execution, automatic retries, shell quotation, certificate handling. |
+| 5 | `src/providers.pl` | Request building and response parsing for Anthropic, Gemini, and OpenAI. |
+| 6 | `src/models_menu.pl` | Interactive curses-like model selection menu. |
+| 7 | `src/session.pl` | Session lifecycle (`init_session`, `archive_session`), slash command dispatchers. |
+| 8 | `src/tools.pl` | Tool schemas, sub-agent runner (`run_subagent`), permission prompts (`confirm`, `confirm_tool`), `run_tool`. |
+| 9 | `src/terminal.pl` | Raw terminal line editor with history and ANSI cursor positioning. |
+| 10 | `src/ui.pl` | Two-tone banner (`show_banner`), tool summaries, sub-agent tree visuals, thinking timers, `slow_print`. |
+| 11 | `src/main.pl` | Guarded entrypoint (`unless (caller)`) and main conversation REPL loop. |
 
 ### Build System (`build.pl`)
 * `perl build.pl`: Concatenates `src/*.pl` into `code-agent.pl`, sets executable permissions (`chmod 0755`), and verifies syntax with `perl -c`.

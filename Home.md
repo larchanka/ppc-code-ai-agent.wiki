@@ -28,7 +28,8 @@ It brings modern agentic coding capabilities—reading files, writing files, tar
 | **[User Guide & Slash Commands](User-Guide)** | How to use the interactive line editor, keyboard shortcuts, and slash commands (`/help`, `/new`, `/models`, etc.). |
 | **[Configuration & Environment](Configuration-&-Environment)** | Managing `~/.code-agent-env`, API keys, model overrides, safety modes, and custom curl/cacert settings. |
 | **[Model Providers](Model-Providers)** | Setting up Google Gemini (free tier), Anthropic Claude, and local OpenAI-compatible endpoints over LAN. |
-| **[Tools Reference](Tools-Reference)** | Detailed specifications and parameter references for the 5 built-in agent tools. |
+| **[Skills & Custom Instructions](Skills-&-Custom-Instructions)** | Extending the agent with global/project `SKILL.md` skills (`~/.agents/skills/`, `./.agents/skills/`) and `AGENTS.md` instructions. |
+| **[Tools Reference](Tools-Reference)** | Detailed specifications and parameter references for the built-in agent tools. |
 | **[Architecture & Internals](Architecture-&-Internals)** | System design, pure-Perl constraints, `MiniJSON` engine, and manifest assembly pipeline. |
 | **[Developer Guide](Developer-Guide)** | Building from source (`build.pl`), test suite (`prove`), GitHub Actions CI, and context graph maintenance. |
 
