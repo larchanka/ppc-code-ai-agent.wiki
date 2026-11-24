@@ -107,7 +107,18 @@ Switches to an **OpenAI-compatible server** running on your local network (e.g. 
 Enables autonomous execution mode (tools run without individual confirmation prompts).
 
 ### `/manual`
-Enables manual execution mode (tools modifying files or executing shell commands require `[y/N]` confirmation).
+Enables manual execution mode (tools modifying files, executing shell commands, or invoking remote MCP tools require `[y/N]` confirmation).
+
+### `/ctx [tokens]`
+Displays or updates the maximum token output limit per turn (`$MAX_TOKENS`). Supports abbreviations like `/ctx 4k`, `/ctx 64k`, or exact numbers like `/ctx 65536`.
+
+### `/mcp [subcommand]`
+Manages remote Model Context Protocol (MCP) servers and tools:
+* `/mcp` or `/mcp list`: View connected servers and tools.
+* `/mcp add <name> <url> [headers]`: Connect, discover tools, and persist to `~/.code-agent/mcp.json`.
+* `/mcp remove <name>`: Disconnect server and remove from configuration.
+* `/mcp refresh` / `/mcp reload`: Re-query tools from all connected servers.
+* See the full **[Model Context Protocol (MCP)](Model-Context-Protocol)** guide for details.
 
 ### `exit` (or `Ctrl-D`)
 Exits the agent and returns to the system shell.

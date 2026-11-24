@@ -11,6 +11,7 @@
 ### Configuration
 * **[Configuration & Environment](Configuration-&-Environment)**
 * **[Model Providers](Model-Providers)**
+* **[Model Context Protocol (MCP)](Model-Context-Protocol)**
 * **[Skills & Custom Instructions](Skills-&-Custom-Instructions)**
 * **[Tools Reference](Tools-Reference)**
 

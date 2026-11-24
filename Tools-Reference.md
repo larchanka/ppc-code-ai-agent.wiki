@@ -80,3 +80,36 @@ Executes a command line in a POSIX subshell and captures its combined standard o
 * Executes via `/bin/sh` with captured stdout and stderr.
 * Gated behind `confirm_tool()` in `manual` mode displaying the full command string for user consent.
 * Includes execution timeout safeguards to prevent hanging processes from freezing the agent loop.
+
+---
+
+## 6. `invoke_subagent`
+
+Spawns a specialized sub-agent with its own fresh, isolated context window to perform focused multi-step work without polluting main conversation history.
+
+### Parameters
+* **`type`** *(string, required)*: Sub-agent type:
+  * `"plan"`: Read-only exploration agent (only `read_file` and `list_dir` are available; cannot modify files, run shell commands, or invoke MCP tools).
+  * `"build"`: Implementation agent (has full access to write files, edit files, run shell commands, and invoke remote MCP tools).
+* **`task`** *(string, required)*: Detailed description of the task for the sub-agent to accomplish.
+
+### Constraints & Safety
+* Hard turn budget: Sub-agents are restricted to a maximum of 50 turns.
+* Recursive protection: Sub-agents cannot invoke other sub-agents.
+
+---
+
+## 7. Remote MCP Tools (`mcp__<server>__<tool>`)
+
+Dynamically discovered from external Model Context Protocol (MCP) servers connected over HTTP/JSON-RPC (configured in `~/.code-agent/mcp.json` or via `/mcp add`).
+
+### Identifiers
+Tools are prefixed with `mcp__<server_name>__<tool_name>` to prevent collisions with built-in tools.
+
+### Parameters
+Parameters conform to each tool's JSON Schema as declared by the remote MCP server. Google Gemini schemas are automatically sanitized for compatibility.
+
+### Safety & Fencing
+* Gated by `confirm_tool()` in `manual` mode displaying the remote server and tool name.
+* Returned outputs are wrapped in `<untrusted_tool_output>` fences with closing tag sanitization to prevent prompt injection.
+* For comprehensive configuration, streaming, and command references, see the **[Model Context Protocol (MCP)](Model-Context-Protocol)** guide.

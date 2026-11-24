@@ -1,33 +1,40 @@
 # Configuration & Environment
 
-`code-agent` uses a centralized environment configuration file located at `~/.code-agent-env` to store your preferred AI provider, API credentials, model selections, and operational preferences.
+`code-agent` stores configuration, runtime files, and remote MCP settings in a dedicated directory located at `~/.code-agent/`.
 
 ---
 
-## Overview & How It Works
+## Overview & The `~/.code-agent/` Directory
 
-* **File Location**: `$HOME/.code-agent-env` (e.g. `/Users/yourname/.code-agent-env` on OS X / macOS, `/home/yourname/.code-agent-env` on Linux).
-* **Automatic Sourcing**:
-  * **Shell Launchers**: The generated wrapper scripts (`~/bin/code` and `~/bin/code-agent`) automatically source this file before launching the Perl process.
-  * **Internal Parser**: `code-agent.pl` includes a pure-Perl environment loader (`load_env_file()`) that reads and parses `~/.code-agent-env` on startup, ensuring variables are loaded even if you execute `perl code-agent.pl` directly without using the wrapper.
-* **Security & Permissions**: API keys are sensitive credentials. The installer creates the file with `0600` permissions (`-rw-------`), ensuring only your user account can read or write to it:
+All agent files are consolidated inside `$HOME/.code-agent/` (e.g. `/Users/yourname/.code-agent/` on OS X Tiger / macOS, `/home/yourname/.code-agent/` on Linux):
+
+* **`~/.code-agent/env`**: Your primary environment configuration file (API credentials, active provider, model overrides, and preferences). Mode `0600`.
+* **`~/.code-agent/mcp.json`**: Remote Model Context Protocol (MCP) server definitions and custom headers. Mode `0600`. (See **[Model Context Protocol (MCP)](Model-Context-Protocol)**).
+* **`~/.code-agent/build/`**: Installed executable agent script (`code-agent.pl`) and the Mozilla root certificate bundle (`cacert.pem`).
+* **`~/.code-agent/toolchain/`**: Prebuilt TLS 1.2/1.3 PowerPC curl binary (`bin/curl`, deployed on PowerPC Tiger).
+
+### Automatic Sourcing & Security
+* **Shell Launchers**: The generated wrapper scripts (`~/bin/code` and `~/bin/code-agent`) automatically source `~/.code-agent/env` before launching `~/.code-agent/build/code-agent.pl`.
+* **Internal Parser**: `code-agent.pl` includes a pure-Perl environment loader (`load_env_file()`) that reads and parses `~/.code-agent/env` on startup, ensuring variables are loaded even if you execute the script directly.
+* **Security & Permissions**: Sensitive credentials are protected via `0600` permissions (`-rw-------`), and the parent directory is restricted to `0700` (`drwx------`):
   ```bash
-  chmod 0600 ~/.code-agent-env
+  chmod 0700 ~/.code-agent
+  chmod 0600 ~/.code-agent/env ~/.code-agent/mcp.json
   ```
-* **Precedence Order**: Environment variables defined in your active shell or passed inline before the command always take precedence over values in `~/.code-agent-env`. For example:
+* **Precedence Order**: Environment variables defined in your active shell or passed inline before the command always take precedence over values in `~/.code-agent/env`. For example:
   ```bash
   CLAUDE_PROVIDER=anthropic code
   ```
-* **Legacy Compatibility**: If `~/.code-agent-env` does not exist, the agent automatically falls back to checking and loading the legacy `~/.claude-agent-env` file if present.
+* **Automated Migration**: Install scripts (`Install.command` and `modern-install.command`) automatically migrate legacy dotfiles (`~/.code-agent-env`, `~/.claude-agent-env`) into `~/.code-agent/env` and clean up older standalone directories.
 
 ---
 
-## Syntax & File Format
+## Syntax & File Format (`~/.code-agent/env`)
 
 The file follows standard POSIX shell variable assignment. Lines can use `export KEY="VALUE"`, `export KEY=VALUE`, or bare `KEY=VALUE`. Comments starting with `#` and empty lines are ignored.
 
 ```bash
-# ~/.code-agent-env - Code Agent Configuration
+# ~/.code-agent/env - Code Agent Configuration
 
 # Default AI provider: "gemini", "anthropic", or "openai"
 export CLAUDE_PROVIDER="gemini"
@@ -68,6 +75,8 @@ export GEMINI_API_KEY="AIzaSy..."
 | `CLAUDE_CURL` | Path to TLS 1.2+ capable `curl` binary | Absolute or relative file path | Bundled PowerPC curl / system curl |
 | `CLAUDE_CACERT` | Path to Mozilla CA root certificate bundle | File path to `.pem` bundle | Bundled `cacert.pem` |
 | `CLAUDE_TYPE_DELAY` | Retro typewriter typing speed delay | Number (in seconds, e.g. `0.005`, `0.002`, or `0`) | `0.005` on PPC, `0.003` on modern |
+| `CLAUDE_MCP_CONFIG` | Path to custom MCP server configuration JSON | File path to JSON file | `~/.code-agent/mcp.json` |
+| `CLAUDE_MCP_SERVERS` | Inline JSON string of MCP server definitions | Valid JSON object string | None |
 | `NO_COLOR` | Disable all ANSI terminal colors | `1` or `0` | None (ANSI colors enabled) |
 
 ---
