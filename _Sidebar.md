@@ -5,6 +5,7 @@
 ### Getting Started
 * **[Installation Guide](Installation-Guide)**
 * **[User Guide & Commands](User-Guide)**
+* **[Session Management](Session-Management)**
 
 ---
 

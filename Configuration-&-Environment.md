@@ -9,6 +9,8 @@
 All agent files are consolidated inside `$HOME/.code-agent/` (e.g. `/Users/yourname/.code-agent/` on OS X Tiger / macOS, `/home/yourname/.code-agent/` on Linux):
 
 * **`~/.code-agent/env`**: Your primary environment configuration file (API credentials, active provider, model overrides, and preferences). Mode `0600`.
+* **`~/.code-agent/system.info`**: Hardware and environment profile generated during installation or startup. Mode `0644`.
+* **`~/.code-agent/sessions/`**: Saved conversation sessions (`<id>.json`) and session index (`index.json`). Mode `0700` / `0600`.
 * **`~/.code-agent/mcp.json`**: Remote Model Context Protocol (MCP) server definitions and custom headers. Mode `0600`. (See **[Model Context Protocol (MCP)](Model-Context-Protocol)**).
 * **`~/.code-agent/build/`**: Installed executable agent script (`code-agent.pl`) and the Mozilla root certificate bundle (`cacert.pem`).
 * **`~/.code-agent/toolchain/`**: Prebuilt TLS 1.2/1.3 PowerPC curl binary (`bin/curl`, deployed on PowerPC Tiger).
@@ -55,8 +57,17 @@ export GEMINI_API_KEY="AIzaSy..."
 # Tool Permission Mode: "1" for Autonomous (/auto), "0" for Manual Confirmation (/manual)
 # export CLAUDE_AUTO_MODE="0"
 
-# Typewriter Output Delay (seconds per character; set to "0" to disable typing effect)
-# export CLAUDE_TYPE_DELAY="0.005"
+# Typewriter Output Delay (seconds per character; "0" disables delay for fast table rendering)
+# export CLAUDE_TYPE_DELAY="0"
+
+# Session Persistence Settings (Optional)
+# export CLAUDE_MAX_SESSIONS="100"
+# export CLAUDE_SESSION_AUTO_TITLE="1"
+
+# Context Compaction Settings (Optional)
+# export CLAUDE_AUTO_COMPACT="1"
+# export CLAUDE_COMPACT_THRESHOLD_CHARS="60000"
+# export CLAUDE_COMPACT_THRESHOLD_TURNS="15"
 ```
 
 ---
@@ -72,9 +83,18 @@ export GEMINI_API_KEY="AIzaSy..."
 | `OPENAI_API_KEY` | API key for OpenAI-compatible endpoint | Any string (e.g. `none`) | `none` |
 | `CLAUDE_MODEL` | Explicit model identifier to use | Model ID (e.g. `gemini-3.5-flash-lite`, `claude-sonnet-4-5-20250929`, `llama3.2:1b`) | Provider default recommendation |
 | `CLAUDE_AUTO_MODE` | Safety mode on startup | `1` (Autonomous: execute tools without prompt), `0` (Manual: require `[y/N]` confirmation) | `0` |
+| `CLAUDE_TYPE_DELAY` | Retro typewriter typing speed delay | Number (seconds per character, e.g. `0.005` or `0`) | `0` (instant output) |
+| `CLAUDE_SYSTEM_INFO_FILE` | Custom path to system info profile file | Absolute or relative file path | `~/.code-agent/system.info` |
+| `CLAUDE_SESSIONS_DIR` | Custom storage directory for saved sessions | Directory path | `~/.code-agent/sessions` |
+| `CLAUDE_MAX_SESSIONS` | Maximum saved sessions to retain (prunes oldest by update date) | Positive integer | `100` |
+| `CLAUDE_SESSION_AUTO_TITLE` | Enable background LLM titling for new sessions | `1` (enabled) or `0` (disabled) | `1` |
+| `CLAUDE_AUTO_COMPACT` | Enable automatic context window compaction | `1` (enabled) or `0` (disabled) | `1` |
+| `CLAUDE_COMPACT_THRESHOLD_CHARS` | Character threshold to trigger auto-compaction | Positive integer | `60000` |
+| `CLAUDE_COMPACT_THRESHOLD_TURNS` | Turn threshold to trigger auto-compaction | Positive integer | `15` |
+| `CLAUDE_SHELL_TIMEOUT` | Max execution timeout for `run_shell` commands (in seconds) | Positive integer | `60` |
+| `CLAUDE_SHELL_MAX_OUTPUT` | Max stdout/stderr capture size for `run_shell` (in bytes) | Positive integer | `102400` (100KB) |
 | `CLAUDE_CURL` | Path to TLS 1.2+ capable `curl` binary | Absolute or relative file path | Bundled PowerPC curl / system curl |
 | `CLAUDE_CACERT` | Path to Mozilla CA root certificate bundle | File path to `.pem` bundle | Bundled `cacert.pem` |
-| `CLAUDE_TYPE_DELAY` | Retro typewriter typing speed delay | Number (in seconds, e.g. `0.005`, `0.002`, or `0`) | `0.005` on PPC, `0.003` on modern |
 | `CLAUDE_MCP_CONFIG` | Path to custom MCP server configuration JSON | File path to JSON file | `~/.code-agent/mcp.json` |
 | `CLAUDE_MCP_SERVERS` | Inline JSON string of MCP server definitions | Valid JSON object string | None |
 | `NO_COLOR` | Disable all ANSI terminal colors | `1` or `0` | None (ANSI colors enabled) |
@@ -105,7 +125,7 @@ export CLAUDE_MODEL="llama3.2:1b"
 ```
 
 ### 4. Multi-Provider Setup
-You can store keys for multiple providers in the same file and seamlessly switch between them using slash commands (`/gemini`, `/claude`, `/openai`) during your chat session:
+You can store keys for multiple providers in the same file and seamlessly switch between them using slash commands (`/gemini`, `/claude`, `/openai`, `/local`) during your chat session:
 ```bash
 export CLAUDE_PROVIDER="gemini"
 export GEMINI_API_KEY="AIzaSy..."
@@ -121,15 +141,15 @@ export OPENAI_API_KEY="none"
 ### Editing Existing Settings
 Open the file in `nano` or any text editor on your Mac:
 ```bash
-nano ~/.code-agent-env
+nano ~/.code-agent/env
 ```
 After making changes, simply launch `code` (or `code-agent`).
 
 ### Resetting or Re-running the Installer Wizard
 To re-run the interactive setup wizard from scratch:
 ```bash
-rm ~/.code-agent-env
-./Install.command          # On PowerPC Tiger
+rm ~/.code-agent/env
+./Install.command          # On PowerPC Tiger / Leopard
 # or
 ./modern-install.command  # On modern macOS / Linux
 ```
