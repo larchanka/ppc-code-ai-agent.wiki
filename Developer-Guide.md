@@ -38,7 +38,7 @@ prove -v -I. t/build.t
 All test scripts in `t/` automatically detect if `code-agent.pl` is missing on disk and invoke `build.pl` on demand. This allows fresh checkouts to run tests immediately without pre-compilation.
 
 ### Mock Curl Transport (`t/mock_curl.pl`)
-Tests execute with `$ENV{CLAUDE_CURL}` pointed to a lightweight mock curl script. No live API calls or network connections are made during standard test execution.
+Tests execute with `$ENV{CODE_CURL}` (with fallback to `$ENV{CLAUDE_CURL}`) pointed to a lightweight mock curl script. No live API calls or network connections are made during standard test execution.
 
 ---
 

@@ -24,8 +24,8 @@ Remote MCP servers are defined in JSON format. The agent automatically discovers
 1. `~/.code-agent/mcp.json` *(Primary global configuration)*
 2. `./mcp_servers.json` *(Project-specific local configuration)*
 3. Environment variables:
-   * `CLAUDE_MCP_CONFIG`: Custom path to an MCP configuration JSON file.
-   * `CLAUDE_MCP_SERVERS`: Raw inline JSON string of server definitions.
+   * `CODE_MCP_CONFIG` (or legacy `CLAUDE_MCP_CONFIG`): Custom path to an MCP configuration JSON file.
+   * `CODE_MCP_SERVERS` (or legacy `CLAUDE_MCP_SERVERS`): Raw inline JSON string of server definitions.
 
 ### Configuration Format
 

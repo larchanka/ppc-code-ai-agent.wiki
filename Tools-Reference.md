@@ -108,8 +108,8 @@ Executes a command line in a POSIX subshell and captures its combined standard o
 
 ### Execution Hardening & Safety
 * **Safety Gate**: Gated behind `confirm_tool()` in `manual` mode displaying the full command string for user consent.
-* **Execution Timeout**: Enforces a strict timeout (default: 60s, configurable via `CLAUDE_SHELL_TIMEOUT`) to prevent infinite loops from hanging the agent.
-* **Output Truncation**: Limits stdout/stderr capture (default: 100KB, configurable via `CLAUDE_SHELL_MAX_OUTPUT`) to prevent out-of-memory errors on vintage Macs.
+* **Execution Timeout**: Enforces a strict timeout (default: 60s, configurable via `CODE_SHELL_TIMEOUT` or legacy `CLAUDE_SHELL_TIMEOUT`) to prevent infinite loops from hanging the agent.
+* **Output Truncation**: Limits stdout/stderr capture (default: 100KB, configurable via `CODE_SHELL_MAX_OUTPUT` or legacy `CLAUDE_SHELL_MAX_OUTPUT`) to prevent out-of-memory errors on vintage Macs.
 * **Untrusted Output Spotlighting**: All command outputs are fenced inside `<untrusted_tool_output>` tags, ensuring model instructions cannot be hijacked by malicious terminal output.
 
 ---

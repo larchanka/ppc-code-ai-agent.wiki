@@ -46,7 +46,7 @@ Anthropic's Claude models provide state-of-the-art coding and architectural reas
 3. Set your key:
    ```bash
    export ANTHROPIC_API_KEY="sk-ant-api03-..."
-   export CLAUDE_PROVIDER="anthropic"
+   export CODE_PROVIDER="anthropic"
    ```
    Or switch inside the agent by typing `/claude`.
 
@@ -75,8 +75,8 @@ Because vintage PowerPC processors cannot run modern 8B–70B LLMs locally, you 
 Set the base URL and switch provider:
 ```bash
 export OPENAI_BASE_URL="http://192.168.1.50:8080/v1"
-export CLAUDE_PROVIDER="openai"
-export CLAUDE_MODEL="qwen2.5-coder:7b"
+export CODE_PROVIDER="openai"
+export CODE_MODEL="qwen2.5-coder:7b"
 ```
 Or switch during an interactive session by typing `/openai`.
 

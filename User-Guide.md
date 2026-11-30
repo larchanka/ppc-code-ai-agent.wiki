@@ -77,7 +77,7 @@ Type `y` to allow execution, or press `Enter` / `n` to reject. Rejection notifie
 In autonomous mode, the agent executes file writes, file edits, shell commands, and remote MCP tools without prompting for confirmation.
 * Switch to autonomous mode: Type `/auto`
 * Switch back to manual mode: Type `/manual`
-* Launch directly in auto mode: Set environment variable `CLAUDE_AUTO_MODE=1`
+* Launch directly in auto mode: Set environment variable `CODE_AUTO_MODE=1` (or legacy `CLAUDE_AUTO_MODE=1`)
 
 ---
 

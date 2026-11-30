@@ -25,7 +25,7 @@ All agent files are consolidated inside `$HOME/.code-agent/` (e.g. `/Users/yourn
   ```
 * **Precedence Order**: Environment variables defined in your active shell or passed inline before the command always take precedence over values in `~/.code-agent/env`. For example:
   ```bash
-  CLAUDE_PROVIDER=anthropic code
+  CODE_PROVIDER=anthropic code
   ```
 * **Automated Migration**: Install scripts (`Install.command` and `modern-install.command`) automatically migrate legacy dotfiles (`~/.code-agent-env`, `~/.claude-agent-env`) into `~/.code-agent/env` and clean up older standalone directories.
 
@@ -39,10 +39,13 @@ The file follows standard POSIX shell variable assignment. Lines can use `export
 # ~/.code-agent/env - Code Agent Configuration
 
 # Default AI provider: "gemini", "anthropic", or "openai"
-export CLAUDE_PROVIDER="gemini"
+export CODE_PROVIDER="gemini"
 
 # Google Gemini API key (Free tier at https://aistudio.google.com/apikey)
 export GEMINI_API_KEY="AIzaSy..."
+
+# Gemini Thinking Level (Optional: "off", "low", "high", or budget token count)
+# export GEMINI_THINKING="low"
 
 # Anthropic Claude API key (Pay-as-you-go at https://console.anthropic.com)
 # export ANTHROPIC_API_KEY="sk-ant-api03-..."
@@ -52,23 +55,25 @@ export GEMINI_API_KEY="AIzaSy..."
 # export OPENAI_API_KEY="none"
 
 # Default Model Override (Optional)
-# export CLAUDE_MODEL="gemini-3.5-flash-lite"
+# export CODE_MODEL="gemini-3.5-flash-lite"
 
 # Tool Permission Mode: "1" for Autonomous (/auto), "0" for Manual Confirmation (/manual)
-# export CLAUDE_AUTO_MODE="0"
+# export CODE_AUTO_MODE="0"
 
 # Typewriter Output Delay (seconds per character; "0" disables delay for fast table rendering)
-# export CLAUDE_TYPE_DELAY="0"
+# export CODE_TYPE_DELAY="0"
 
 # Session Persistence Settings (Optional)
-# export CLAUDE_MAX_SESSIONS="100"
-# export CLAUDE_SESSION_AUTO_TITLE="1"
+# export CODE_MAX_SESSIONS="100"
+# export CODE_SESSION_AUTO_TITLE="1"
 
 # Context Compaction Settings (Optional)
-# export CLAUDE_AUTO_COMPACT="1"
-# export CLAUDE_COMPACT_THRESHOLD_CHARS="60000"
-# export CLAUDE_COMPACT_THRESHOLD_TURNS="15"
+# export CODE_AUTO_COMPACT="1"
+# export CODE_COMPACT_THRESHOLD_CHARS="60000"
+# export CODE_COMPACT_THRESHOLD_TURNS="15"
 ```
+
+> **Note on Backward Compatibility**: All `CODE_*` variables automatically fall back to their legacy `CLAUDE_*` counterparts if the modern variable is unset. Legacy configuration files and environment exports continue to work seamlessly.
 
 ---
 
@@ -76,27 +81,29 @@ export GEMINI_API_KEY="AIzaSy..."
 
 | Variable | Description | Allowed Values / Format | Default |
 | :--- | :--- | :--- | :--- |
-| `CLAUDE_PROVIDER` | Active AI provider backend | `gemini`, `anthropic`, or `openai` | `anthropic` (or chosen in setup) |
+| `CODE_PROVIDER` | Active AI provider backend (legacy fallback: `CLAUDE_PROVIDER`) | `gemini`, `anthropic`, or `openai` | `anthropic` (or chosen in setup) |
 | `GEMINI_API_KEY` | Google Gemini API key | Starts with `AIzaSy...` | None |
+| `GEMINI_THINKING` | Gemini thinking level or budget (fallback: `CODE_GEMINI_THINKING`, `CLAUDE_GEMINI_THINKING`) | `off`, `low`, `high`, or token budget integer | `low` |
 | `ANTHROPIC_API_KEY` | Anthropic Claude API key | Starts with `sk-ant-api...` | None |
 | `OPENAI_BASE_URL` | Base URL for OpenAI-compatible HTTP API | `http://<host>:<port>/v1` | None |
 | `OPENAI_API_KEY` | API key for OpenAI-compatible endpoint | Any string (e.g. `none`) | `none` |
-| `CLAUDE_MODEL` | Explicit model identifier to use | Model ID (e.g. `gemini-3.5-flash-lite`, `claude-sonnet-4-5-20250929`, `llama3.2:1b`) | Provider default recommendation |
-| `CLAUDE_AUTO_MODE` | Safety mode on startup | `1` (Autonomous: execute tools without prompt), `0` (Manual: require `[y/N]` confirmation) | `0` |
-| `CLAUDE_TYPE_DELAY` | Retro typewriter typing speed delay | Number (seconds per character, e.g. `0.005` or `0`) | `0` (instant output) |
-| `CLAUDE_SYSTEM_INFO_FILE` | Custom path to system info profile file | Absolute or relative file path | `~/.code-agent/system.info` |
-| `CLAUDE_SESSIONS_DIR` | Custom storage directory for saved sessions | Directory path | `~/.code-agent/sessions` |
-| `CLAUDE_MAX_SESSIONS` | Maximum saved sessions to retain (prunes oldest by update date) | Positive integer | `100` |
-| `CLAUDE_SESSION_AUTO_TITLE` | Enable background LLM titling for new sessions | `1` (enabled) or `0` (disabled) | `1` |
-| `CLAUDE_AUTO_COMPACT` | Enable automatic context window compaction | `1` (enabled) or `0` (disabled) | `1` |
-| `CLAUDE_COMPACT_THRESHOLD_CHARS` | Character threshold to trigger auto-compaction | Positive integer | `60000` |
-| `CLAUDE_COMPACT_THRESHOLD_TURNS` | Turn threshold to trigger auto-compaction | Positive integer | `15` |
-| `CLAUDE_SHELL_TIMEOUT` | Max execution timeout for `run_shell` commands (in seconds) | Positive integer | `60` |
-| `CLAUDE_SHELL_MAX_OUTPUT` | Max stdout/stderr capture size for `run_shell` (in bytes) | Positive integer | `102400` (100KB) |
-| `CLAUDE_CURL` | Path to TLS 1.2+ capable `curl` binary | Absolute or relative file path | Bundled PowerPC curl / system curl |
-| `CLAUDE_CACERT` | Path to Mozilla CA root certificate bundle | File path to `.pem` bundle | Bundled `cacert.pem` |
-| `CLAUDE_MCP_CONFIG` | Path to custom MCP server configuration JSON | File path to JSON file | `~/.code-agent/mcp.json` |
-| `CLAUDE_MCP_SERVERS` | Inline JSON string of MCP server definitions | Valid JSON object string | None |
+| `CODE_MODEL` | Explicit model identifier to use (legacy: `CLAUDE_MODEL`) | Model ID (e.g. `gemini-3.5-flash-lite`, `claude-sonnet-4-5-20250929`, `llama3.2:1b`) | Provider default recommendation |
+| `CODE_AUTO_MODE` | Safety mode on startup (legacy: `CLAUDE_AUTO_MODE`) | `1` (Autonomous: execute tools without prompt), `0` (Manual: require `[y/N]` confirmation) | `0` |
+| `CODE_TYPE_DELAY` | Retro typewriter typing speed delay (legacy: `CLAUDE_TYPE_DELAY`) | Number (seconds per character, e.g. `0.005` or `0`) | `0` (instant output) |
+| `CODE_SYSTEM_INFO_FILE` | Custom path to system info profile file (legacy: `CLAUDE_SYSTEM_INFO_FILE`) | Absolute or relative file path | `~/.code-agent/system.info` |
+| `CODE_SESSIONS_DIR` | Custom storage directory for saved sessions (legacy: `CLAUDE_SESSIONS_DIR`) | Directory path | `~/.code-agent/sessions` |
+| `CODE_MAX_SESSIONS` | Maximum saved sessions to retain (legacy: `CLAUDE_MAX_SESSIONS`, prunes oldest by update date) | Positive integer | `100` |
+| `CODE_SESSION_AUTO_TITLE` | Enable background LLM titling for new sessions (legacy: `CLAUDE_SESSION_AUTO_TITLE`) | `1` (enabled) or `0` (disabled) | `1` |
+| `CODE_AUTO_COMPACT` | Enable automatic context window compaction (legacy: `CLAUDE_AUTO_COMPACT`) | `1` (enabled) or `0` (disabled) | `1` |
+| `CODE_COMPACT_THRESHOLD_CHARS` | Character threshold to trigger auto-compaction (legacy: `CLAUDE_COMPACT_THRESHOLD_CHARS`) | Positive integer | `60000` |
+| `CODE_COMPACT_THRESHOLD_TURNS` | Turn threshold to trigger auto-compaction (legacy: `CLAUDE_COMPACT_THRESHOLD_TURNS`) | Positive integer | `15` |
+| `CODE_SHELL_TIMEOUT` | Max execution timeout for `run_shell` commands (in seconds; legacy: `CLAUDE_SHELL_TIMEOUT`) | Positive integer | `60` |
+| `CODE_SHELL_MAX_OUTPUT` | Max stdout/stderr capture size for `run_shell` (in bytes; legacy: `CLAUDE_SHELL_MAX_OUTPUT`) | Positive integer | `102400` (100KB) |
+| `CODE_FETCH_MAX_OUTPUT` | Max response size for `fetch_url` (in bytes; legacy: `CLAUDE_FETCH_MAX_OUTPUT`) | Positive integer | `51200` (50KB) |
+| `CODE_CURL` | Path to TLS 1.2+ capable `curl` binary (legacy: `CLAUDE_CURL`) | Absolute or relative file path | Bundled PowerPC curl / system curl |
+| `CODE_CACERT` | Path to Mozilla CA root certificate bundle (legacy: `CLAUDE_CACERT`) | File path to `.pem` bundle | Bundled `cacert.pem` |
+| `CODE_MCP_CONFIG` | Path to custom MCP server configuration JSON (legacy: `CLAUDE_MCP_CONFIG`) | File path to JSON file | `~/.code-agent/mcp.json` |
+| `CODE_MCP_SERVERS` | Inline JSON string of MCP server definitions (legacy: `CLAUDE_MCP_SERVERS`) | Valid JSON object string | None |
 | `NO_COLOR` | Disable all ANSI terminal colors | `1` or `0` | None (ANSI colors enabled) |
 
 ---
@@ -105,29 +112,29 @@ export GEMINI_API_KEY="AIzaSy..."
 
 ### 1. Google Gemini (Free Tier)
 ```bash
-export CLAUDE_PROVIDER="gemini"
+export CODE_PROVIDER="gemini"
 export GEMINI_API_KEY="AIzaSyYourGeminiApiKeyHere"
 ```
 
 ### 2. Anthropic Claude (Sonnet 4.5)
 ```bash
-export CLAUDE_PROVIDER="anthropic"
+export CODE_PROVIDER="anthropic"
 export ANTHROPIC_API_KEY="sk-ant-api03-YourAnthropicKeyHere"
-export CLAUDE_MODEL="claude-sonnet-4-5-20250929"
+export CODE_MODEL="claude-sonnet-4-5-20250929"
 ```
 
 ### 3. Local LAN Ollama (Offline / Private)
 ```bash
-export CLAUDE_PROVIDER="openai"
+export CODE_PROVIDER="openai"
 export OPENAI_BASE_URL="http://192.168.1.100:11434/v1"
 export OPENAI_API_KEY="none"
-export CLAUDE_MODEL="llama3.2:1b"
+export CODE_MODEL="llama3.2:1b"
 ```
 
 ### 4. Multi-Provider Setup
 You can store keys for multiple providers in the same file and seamlessly switch between them using slash commands (`/gemini`, `/claude`, `/openai`, `/local`) during your chat session:
 ```bash
-export CLAUDE_PROVIDER="gemini"
+export CODE_PROVIDER="gemini"
 export GEMINI_API_KEY="AIzaSy..."
 export ANTHROPIC_API_KEY="sk-ant-api03-..."
 export OPENAI_BASE_URL="http://192.168.1.100:11434/v1"

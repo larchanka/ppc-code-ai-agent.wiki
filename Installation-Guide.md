@@ -64,11 +64,11 @@ perl build.pl
 
 # 2. Configure credentials in your shell or ~/.code-agent/env
 export GEMINI_API_KEY="AIzaSyYourKeyHere"
-export CLAUDE_PROVIDER="gemini"
+export CODE_PROVIDER="gemini"
 
 # 3. Specify bundled PowerPC curl on OS X Tiger
-export CLAUDE_CURL="./curl"
-export CLAUDE_CACERT="./cacert.pem"
+export CODE_CURL="./curl"
+export CODE_CACERT="./cacert.pem"
 
 # 4. Run the standalone script
 perl code-agent.pl
@@ -85,9 +85,9 @@ chmod +x Install.command modern-install.command curl
 ```
 
 ### "curl: certificate verification failed"
-Ensure `cacert.pem` exists and `$CLAUDE_CACERT` points to its path:
+Ensure `cacert.pem` exists and `$CODE_CACERT` (or `$CLAUDE_CACERT`) points to its path:
 ```bash
-export CLAUDE_CACERT="./cacert.pem"
+export CODE_CACERT="./cacert.pem"
 ```
 
 ### "command not found: code"

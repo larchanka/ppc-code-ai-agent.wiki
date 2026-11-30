@@ -27,7 +27,7 @@ Sessions are identified by compact timestamp-based IDs in the format `MMDD-XXXX`
   * Upon clean exit (`exit` or `Ctrl-D`).
   * On interrupt (`Ctrl-C`).
 * **Automatic LLM Titling**: After the first completed conversation turn, a background LLM query generates a concise, descriptive title (< 25 characters) summarizing the topic. This title is cached in `index.json` and displayed in the session menus.
-* **Retention Pruning**: Controlled by `CLAUDE_MAX_SESSIONS` (default: 100). When the total session count exceeds the limit, the oldest sessions (sorted by `updated_at`) are automatically pruned from disk and the index.
+* **Retention Pruning**: Controlled by `CODE_MAX_SESSIONS` (or legacy `CLAUDE_MAX_SESSIONS`, default: 100). When the total session count exceeds the limit, the oldest sessions (sorted by `updated_at`) are automatically pruned from disk and the index.
 
 ---
 
@@ -86,7 +86,7 @@ Older PowerPC Macs have limited RAM and slower processing speeds. As conversatio
 The agent includes an automated and manual compaction engine:
 
 ### Automatic Compaction
-* When conversation characters exceed `CLAUDE_COMPACT_THRESHOLD_CHARS` (default: 60,000) or turns exceed `CLAUDE_COMPACT_THRESHOLD_TURNS` (default: 15), the agent automatically compacts history.
+* When conversation characters exceed `CODE_COMPACT_THRESHOLD_CHARS` (default: 60,000) or turns exceed `CODE_COMPACT_THRESHOLD_TURNS` (default: 15), the agent automatically compacts history (legacy `CLAUDE_COMPACT_*` variables supported as fallback).
 * Summarizes earlier exchanges into a concise synthesis while keeping the most recent active turns verbatim.
 
 ### Tool Pairing Preservation Invariant
@@ -113,20 +113,20 @@ You can customize session behavior in `~/.code-agent/env`:
 
 ```bash
 # Custom directory for session files (default: ~/.code-agent/sessions)
-export CLAUDE_SESSIONS_DIR="$HOME/.code-agent/sessions"
+export CODE_SESSIONS_DIR="$HOME/.code-agent/sessions"
 
 # Maximum number of sessions to retain (default: 100)
-export CLAUDE_MAX_SESSIONS="100"
+export CODE_MAX_SESSIONS="100"
 
 # Enable/disable background LLM auto-titling (1=enabled, 0=disabled)
-export CLAUDE_SESSION_AUTO_TITLE="1"
+export CODE_SESSION_AUTO_TITLE="1"
 
 # Enable/disable automatic context compaction (1=enabled, 0=disabled)
-export CLAUDE_AUTO_COMPACT="1"
+export CODE_AUTO_COMPACT="1"
 
 # Character count threshold to trigger compaction (default: 60000)
-export CLAUDE_COMPACT_THRESHOLD_CHARS="60000"
+export CODE_COMPACT_THRESHOLD_CHARS="60000"
 
 # Conversation turn threshold to trigger compaction (default: 15)
-export CLAUDE_COMPACT_THRESHOLD_TURNS="15"
+export CODE_COMPACT_THRESHOLD_TURNS="15"
 ```
