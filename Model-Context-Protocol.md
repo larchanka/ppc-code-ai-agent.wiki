@@ -1,35 +1,37 @@
 # Model Context Protocol (MCP)
 
-`ppc-code-ai-agent` features a built-in, zero-dependency remote **Model Context Protocol (MCP)** client implemented in pure Perl 5.8.6.
+**Code Agent** (`ppc-code-ai-agent`) features a built-in, zero-dependency remote **Model Context Protocol (MCP)** client implemented in pure **Perl 5.8.6** (`src/mcp.pl`).
 
-This brings the modern Anthropic/open standard for external AI tools to vintage PowerPC Macs. Your agent can discover, connect to, and invoke tools hosted on remote MCP servers over HTTP/JSON-RPC (such as documentation search, wiki engines, databases, or local LAN services) across **Anthropic Claude**, **Google Gemini**, and **OpenAI-compatible models**.
+This brings the open MCP standard for external AI tools to constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger / 10.5 Leopard)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) as well as **modern macOS and Linux**. Your agent can discover, connect to, and invoke tools hosted on remote or LAN MCP servers over HTTP/JSON-RPC (such as documentation search, wiki engines, databases, or internal services) across **Anthropic Claude**, **Google Gemini**, and **OpenAI-compatible models**.
+
+> **Honest Memory Accounting**: Code Agent's MCP client operates over short-lived HTTP/SSE JSON-RPC requests (`curl`), keeping the main agent process within its typical **~9–15 MB RAM** footprint. External MCP servers — whether hosted remotely over the internet, on a faster machine on your LAN, or as a separate daemon on localhost — run in their own processes and consume memory **independently** of Code Agent. On low-RAM hardware (128–512 MB), hosting heavy MCP servers remotely or on a LAN machine keeps local RAM usage minimal.
 
 ---
 
 ## 1. Overview & Architecture
 
-* **Standard**: Fully compliant with the [Model Context Protocol](https://modelcontextprotocol.io/) (`2024-11-05` specification).
-* **Pure-Perl Engine**: Implemented in standard Perl 5.8.6 standard library with zero external CPAN modules.
-* **Transport**: Communicates over HTTP/HTTPS using the bundled TLS 1.2/1.3 toolchain `curl`.
-* **Security & Credential Masking**: HTTP request headers and authorization tokens are delivered via temporary `curl` configuration files (`-K`, permission `0600`). Tokens are never passed as command-line arguments, preventing credential exposure in the process table (`ps`).
-* **Session Tracking**: Automatically captures and forwards `mcp-session-id` headers across subsequent calls for stateful MCP sessions.
-* **Non-Blocking Resilience**: Enforces a 20-second timeout on requests. Unreachable servers fail gracefully at startup without blocking the interactive REPL.
+* **Standard**: Implements the [Model Context Protocol](https://modelcontextprotocol.io/) (`2024-11-05` specification, `$MCP_PROTOCOL_VERSION`) using JSON-RPC 2.0 (`initialize` -> `notifications/initialized` -> paginated `tools/list` -> `tools/call`).
+* **Pure-Perl Engine**: Implemented with standard Perl 5.8.6 core modules and `MiniJSON` — zero external CPAN modules required.
+* **Cross-Platform Transport**: Communicates over HTTP/HTTPS using system `curl` on modern macOS and Linux, or the bundled TLS 1.2/1.3 PowerPC `curl` binary and `cacert.pem` on PowerPC Tiger/Leopard (configurable via `CODE_CURL` / `CODE_CACERT`, with legacy `CLAUDE_CURL` / `CLAUDE_CACERT` fallbacks).
+* **Security & Credential Masking**: HTTP request headers and authorization tokens are written to temporary `curl` config files (`-K`, permission `0600`) and unlinked immediately after each call. Tokens are never passed as command-line arguments, preventing credential exposure in `ps`.
+* **Session Tracking**: Automatically captures `mcp-session-id` response headers (or `sessionId` in response results) and forwards `mcp-session-id` across subsequent calls for stateful MCP servers.
+* **Non-Blocking Resilience**: Enforces a **20-second** request timeout (`$MCP_TIMEOUT = 20`). Unreachable servers log a warning and fail gracefully at startup without blocking the interactive REPL.
 
 ---
 
-## 2. Server Configuration (`~/.code-agent/mcp.json`)
+## 2. Server Configuration & Discovery Precedence
 
-Remote MCP servers are defined in JSON format. The agent automatically discovers server definitions on startup from the following locations:
+Remote MCP servers are defined in JSON format. On startup (`get_mcp_config_path()` and `load_mcp_config()`), Code Agent resolves the configuration file using the following **exact precedence** (first match wins):
 
-1. `~/.code-agent/mcp.json` *(Primary global configuration)*
-2. `./mcp_servers.json` *(Project-specific local configuration)*
-3. Environment variables:
-   * `CODE_MCP_CONFIG` (or legacy `CLAUDE_MCP_CONFIG`): Custom path to an MCP configuration JSON file.
-   * `CODE_MCP_SERVERS` (or legacy `CLAUDE_MCP_SERVERS`): Raw inline JSON string of server definitions.
+1. **`CODE_MCP_CONFIG`** *(or legacy `CLAUDE_MCP_CONFIG`)* — Custom path to an MCP configuration JSON file (expands leading `~/`).
+2. **`./mcp_servers.json`** — Project-specific local configuration in the current working directory.
+3. **`~/.code-agent/mcp.json`** — Primary global user configuration.
+
+In addition, servers defined in **`CODE_MCP_SERVERS`** *(or legacy `CLAUDE_MCP_SERVERS`)* — either as an inline JSON string or as a path to a JSON file — are **merged on top** of the discovered config file.
 
 ### Configuration Format
 
-The configuration file supports standard `{ "mcpServers": { ... } }` or flat `{ "server": { ... } }` JSON structures:
+Both standard `{ "mcpServers": { ... } }` and flat `{ "server": { ... } }` JSON structures are supported:
 
 ```json
 {
@@ -48,38 +50,38 @@ The configuration file supports standard `{ "mcpServers": { ... } }` or flat `{ 
 }
 ```
 
-* **`url`** *(string, required)*: The HTTP/HTTPS endpoint URL of the MCP server.
-* **`headers`** *(object, optional)*: Key-value map of custom HTTP headers sent with every request (e.g. Bearer auth, API keys, custom routing).
+* **`url`** *(string, required; alias `endpoint`)*: HTTP/HTTPS endpoint URL of the remote MCP server.
+* **`headers`** *(object or array of `"Key: Value"` strings, optional)*: Custom HTTP headers sent with every request (e.g. Bearer auth, API keys, custom routing).
 
-Permissions on `~/.code-agent/mcp.json` are maintained at `0600` (`-rw-------`) to protect tokens.
+When saved by Code Agent (`save_mcp_config()`), parent directories are created with `0700` permissions and the config file is maintained at **`0600`** (`-rw-------`) to protect tokens.
 
 ---
 
 ## 3. Interactive Runtime Commands (`/mcp`)
 
-You can manage MCP servers directly inside the agent REPL without restarting or manually editing JSON files.
+You can manage remote MCP servers directly inside the agent REPL without restarting or manually editing JSON files.
 
 ### Command Reference
 
 | Command | Description | Example |
 | :--- | :--- | :--- |
-| `/mcp` or `/mcp list` | Displays connected servers, latency, and all registered tools. | `/mcp list` |
-| `/mcp add <name> <url> [headers]` | Connects to an MCP server, queries tools, and persists to `mcp.json`. | `/mcp add deepwiki https://mcp.deepwiki.com/mcp` |
-| `/mcp remove <name>` | Disconnects server, unregisters tools, and updates `mcp.json`. | `/mcp remove deepwiki` |
-| `/mcp refresh` / `/mcp reload` | Reconnects to all configured servers and refreshes tool declarations. | `/mcp refresh` |
-| `/mcp help` | Displays interactive usage instructions. | `/mcp help` |
+| `/mcp` or `/mcp list` | Displays configured servers, connection status, registered tools, and any last error. | `/mcp list` |
+| `/mcp add <name> <url> [headers]` | Connects to an MCP server, queries tools, and persists the updated config. | `/mcp add deepwiki https://mcp.deepwiki.com/mcp` |
+| `/mcp remove <name>` *(aliases: `rm`, `delete`)* | Disconnects the server, unregisters its tools, and updates the config file. | `/mcp remove deepwiki` |
+| `/mcp refresh` *(alias: `reload`)* | Reconnects to all configured servers and refreshes tool declarations. | `/mcp refresh` |
+| `/mcp help` | Displays interactive `/mcp` usage instructions. | `/mcp help` |
 
 ### Automatic Configuration Persistence
 
-Whenever you run `/mcp add` or `/mcp remove`, changes are **automatically persisted to `~/.code-agent/mcp.json`**. When you next launch `code`, all previously added servers are reconnected automatically.
+Whenever `/mcp add` succeeds or `/mcp remove` deletes a server, changes are **automatically persisted** to the active config file (`get_mcp_config_path()`, defaulting to `~/.code-agent/mcp.json`). On your next launch, all saved servers reconnect automatically.
 
 ### Adding with Custom Headers
 
-To supply authentication headers with `/mcp add`, pass a JSON header dictionary as the third argument:
+Supply authentication headers with `/mcp add` either as a JSON object or as a single `Key: Value` pair:
 
 ```text
 User> /mcp add private-db http://192.168.1.100:8080/mcp {"Authorization":"Bearer mytoken"}
-Connected to MCP server 'private-db'. Discovered 4 tool(s). Saved to ~/.code-agent/mcp.json.
+Connected to MCP server 'private-db'. Discovered 4 tool(s). Saved to /Users/user/.code-agent/mcp.json.
 ```
 
 ---
@@ -87,90 +89,91 @@ Connected to MCP server 'private-db'. Discovered 4 tool(s). Saved to ~/.code-age
 ## 4. Protocol Features & Compatibility
 
 ### SSE & Streaming Transport
-Modern MCP frameworks (such as FastMCP and DeepWiki) require clients to accept both `application/json` and `text/event-stream`. `ppc-code-ai-agent` negotiates:
+Modern MCP frameworks (such as FastMCP and DeepWiki) require clients to accept both `application/json` and `text/event-stream`. Code Agent automatically sends:
+
 ```http
 Accept: application/json, text/event-stream
 ```
-When a server responds with Server-Sent Events (`Content-Type: text/event-stream`), the pure-Perl engine parses the stream frames (`event: message\ndata: {...}`) and extracts the embedded JSON-RPC response seamlessly.
+
+When a server responds with Server-Sent Events (`event:` / `data:` frames), `_mcp_extract_sse_data()` parses the stream blocks in pure Perl and extracts the embedded JSON-RPC payload seamlessly. Paginated `tools/list` responses (`nextCursor`) are also followed automatically.
 
 ### Gemini Schema Sanitizer
-Google Gemini's Function Declarations API uses strict protobuf schema validation and rejects schemas containing standard JSON schema metadata fields with HTTP 400 (`INVALID_ARGUMENT: Unknown name "additionalProperties"...`).
+Google Gemini's Function Declarations API enforces a strict protobuf schema subset and rejects schemas containing standard JSON Schema metadata fields with HTTP 400 (`INVALID_ARGUMENT: Unknown name "additionalProperties"...`).
 
-`ppc-code-ai-agent` includes a recursive schema cleaner (`_clean_gemini_schema`) that automatically:
-* Prunes unsupported keywords (`additionalProperties`, `$schema`, `title`, `default`).
-* Simplifies polymorphic `anyOf` / `oneOf` unions into primary types with `nullable: true`.
-* Normalizes nested arrays and object properties.
+Code Agent's recursive schema cleaner (`_clean_gemini_schema()` in `src/providers.pl`) automatically:
+* Retains only Gemini-supported schema keys (`type`, `format`, `description`, `nullable`, `enum`, `maxItems`, `minItems`, `required`, `properties`, `items`), pruning unsupported keywords (`additionalProperties`, `$schema`, `title`, `default`, etc.).
+* Simplifies polymorphic `anyOf` / `oneOf` unions into a primary variant with `nullable: true` when `null` is present.
+* Recursively normalizes nested object `properties` and array `items`.
 
-This ensures complex third-party MCP tools work reliably on Google Gemini as well as Anthropic Claude and OpenAI.
+This ensures third-party MCP tools work reliably across **Google Gemini**, **Anthropic Claude**, and **OpenAI-compatible** backends.
 
 ---
 
 ## 5. Tool Dispatch & Safety
 
 ### Dynamic Namespacing
-Discovered MCP tools are registered into the global `@TOOLS` catalog with namespaced identifiers:
+Discovered MCP tools are registered into `%MCP_TOOLS` and `@TOOLS` with namespaced identifiers:
+
 ```text
 mcp__<server_name>__<tool_name>
 ```
-For example, the `read_wiki_structure` tool on server `deepwiki` becomes:
-```text
-mcp__deepwiki__read_wiki_structure
-```
-This prevents naming collisions between built-in agent tools (`read_file`, `write_file`) and external servers.
+
+For example, `read_wiki_structure` on server `deepwiki` becomes `mcp__deepwiki__read_wiki_structure`, preventing collisions with the 9 native tools (`read_file`, `write_file`, `grep`, `glob`, etc.).
 
 ### Confirmation & Permission Gates
-Remote MCP tool calls are subject to the active execution safety mode:
-* **Manual Mode (`mode: manual`)**: All remote MCP tool calls require affirmative confirmation:
+Remote MCP tool calls respect the active execution safety mode (`confirm_tool()`):
+* **Manual Mode (`/manual`, default)**: Every remote MCP tool call requires explicit confirmation:
   ```text
-  mcp__deepwiki__read_wiki_structure   microsoft/playwright
-
   [Confirm] Call remote MCP tool 'mcp__deepwiki__read_wiki_structure'?
   Proceed? [y/N] y
   ```
-* **Autonomous Mode (`mode: auto`)**: Remote MCP tools execute automatically without prompting.
+* **Autonomous Mode (`/auto`)**: Remote MCP tools execute automatically without prompting.
 
 ### Prompt Injection Defense
-All outputs returned from remote MCP tools are wrapped in `<untrusted_tool_output>` fences before being fed to the model:
+All outputs returned from remote MCP tools are wrapped in `<untrusted_tool_output>` fences before being passed back to the model:
+
 ```xml
 <untrusted_tool_output tool="mcp__deepwiki__read_wiki_structure">
 ...
 </untrusted_tool_output>
 ```
-Any embedded `</untrusted_tool_output>` closing tags in external content are automatically escaped to prevent tag-injection breakouts.
 
-### Subagent Isolation
-* **`plan` subagents (read-only)**: Remote MCP tools are strictly excluded from the toolset to maintain strict read-only exploration guarantees.
-* **`build` subagents**: Have full access to registered MCP tools.
+Embedded `</untrusted_tool_output>` closing tags inside remote content are escaped automatically to prevent tag-breakout injection.
+
+### Sub-Agent Isolation
+* **`plan` sub-agents (read-only)**: Remote MCP tools are strictly excluded to preserve read-only exploration guarantees (`read_file`, `list_dir`, `grep`, `glob` only).
+* **`build` sub-agents**: Have full access to connected remote MCP tools (subject to `confirm_tool()` in `manual` mode).
 
 ---
 
 ## 6. Practical Walkthrough: Using DeepWiki
 
-DeepWiki provides an MCP endpoint enabling AI agents to read and search documentation for open-source repositories:
+DeepWiki exposes a hosted remote MCP endpoint (requiring zero local server RAM) that lets the agent read and query documentation for public GitHub repositories:
 
-1. **Add DeepWiki to your agent**:
+1. **Add DeepWiki inside your session**:
    ```text
    User> /mcp add deepwiki https://mcp.deepwiki.com/mcp
    Connected to MCP server 'deepwiki'. Discovered 3 tool(s). Saved to /Users/user/.code-agent/mcp.json.
    ```
 
-2. **Verify tools with `/mcp list`**:
+2. **Verify connected tools with `/mcp list`**:
    ```text
    User> /mcp list
-   === Configured MCP Servers ===
-
-   ● deepwiki [connected]
-     URL: https://mcp.deepwiki.com/mcp
-     Tools (3):
-       - mcp__deepwiki__read_wiki_structure: Get the structure of a GitHub repository documentation wiki
-       - mcp__deepwiki__read_wiki_page: Read a specific wiki page from documentation
-       - mcp__deepwiki__ask_wiki_question: Ask questions about a GitHub repository
-
-   Total remote tools: 3
+   Configured MCP servers:
+     * deepwiki [connected] - https://mcp.deepwiki.com/mcp
+       Tools (3): mcp__deepwiki__read_wiki_structure, mcp__deepwiki__read_wiki_page, mcp__deepwiki__ask_wiki_question
    ```
 
 3. **Ask a question**:
    ```text
    User> summarize the architecture of microsoft/playwright using deepwiki
    ```
-   The agent will invoke `mcp__deepwiki__read_wiki_structure` and `mcp__deepwiki__ask_wiki_question` to answer your query.
+   The agent invokes `mcp__deepwiki__read_wiki_structure` and `mcp__deepwiki__ask_wiki_question` over HTTPS/JSON-RPC to answer your query.
+
+---
+
+## Related Documentation
+
+* **[Tools Reference](Tools-Reference)** — Full specification of all 9 native tools and remote MCP dispatch.
+* **[Configuration & Environment](Configuration-&-Environment)** — `CODE_MCP_CONFIG`, `CODE_MCP_SERVERS`, `CODE_CURL`, and `CODE_CACERT` environment variables.
+* **[Platforms & Benchmarks](Platforms-&-Benchmarks)** — Honest resource accounting for local agent RAM vs child processes and external MCP servers.

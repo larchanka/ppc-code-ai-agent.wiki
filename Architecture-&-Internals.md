@@ -1,20 +1,19 @@
 # Architecture & Internals
 
-This page details the internal architecture, operating constraints, and engineering decisions behind `ppc-code-ai-agent`.
+This page details the internal architecture, minimal-footprint engineering decisions, environment-awareness pipeline, and Perl 5.8.6 compatibility constraints behind **Code Agent** (`ppc-code-ai-agent`).
 
 ---
 
-## 1. Design Constraints for Mac OS X 10.4 Tiger
+## 1. Minimal-Footprint Portability & the Perl 5.8.6 Baseline
 
-Vintage PowerPC Macs running OS X 10.4 Tiger (released in 2005) present unique runtime limitations:
-1. **Outdated Native TLS**: The system `curl` and OpenSSL libraries only support SSLv3 and TLS 1.0, which all modern AI APIs reject.
-2. **Standard Perl 5.8.6**: Perl 5.8.6 is preinstalled, but CPAN is broken or inaccessible due to modern TLS requirements and outdated compilers.
-3. **Restricted CPU and RAM**: G3/G4 chips range from 300 MHz to 1.67 GHz with typical memory from 512 MB to 1.5 GB. Inefficient loops or high token serialization memory overhead can freeze the desktop.
+Code Agent is engineered to run anywhere a POSIX shell, Perl 5.8.6+, and TLS-capable `curl` exist — from **minimal and legacy Linux systems** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi, 128–512 MB RAM hardware) and **modern macOS/Linux** down to vintage **PowerPC Macs**.
 
-### Architectural Solution
-* **Zero CPAN Modules**: Built entirely using core standard Perl 5.8.6 built-ins.
-* **Prebuilt Bundled Curl**: Uses a self-contained PowerPC binary statically linked against OpenSSL 1.0.2u supporting TLS 1.2 and TLS 1.3 with Mozilla `cacert.pem`.
-* **Zero 5.10+ Perl Features**: Strictly avoids defined-or `//`, `state` variables, `say`, named regular expression captures, or smartmatch operators.
+To guarantee that portability across decades of Unix environments, Code Agent enforces **Mac OS X 10.4 Tiger (stock Perl 5.8.6)** as its strict compatibility floor (with **Mac OS X 10.5 Leopard** shipping stock **Perl 5.8.8**):
+
+1. **Zero CPAN Dependencies**: Built 100% on the core Perl 5.8.6 standard library. On vintage OSes and stripped-down minimal Linux images alike, CPAN mirrors, compilers, Node.js, or Python 3 are often unavailable or impractical.
+2. **Minimal Memory Footprint (~9–15 MB RAM)**: The main Code Agent Perl process typically consumes ~9–15 MB of RAM, avoiding multi-hundred-megabyte Node/Electron/Python runtimes. *(LLM inference executes remotely via cloud APIs or a LAN server; child processes launched by `run_shell` and external MCP servers consume memory separately from the main Perl process.)*
+3. **Modern TLS Across Eras**: Uses system `curl` on modern macOS and Linux, and ships a prebuilt, statically-linked PowerPC `curl` binary (OpenSSL 1.0.2u, **TLS 1.2 & TLS 1.3**) with Mozilla `cacert.pem` so Tiger/Leopard Macs bypass their outdated SSLv3/TLS 1.0 system libraries.
+4. **Strict Perl 5.8.6 Syntax Discipline**: Strictly avoids Perl 5.10+ language features (no defined-or `//`, `state` variables, `say`, named regex captures, or smartmatch). Compliance is enforced mechanically via `scripts/check_minimum_version.pl` in CI.
 
 ---
 
@@ -28,20 +27,20 @@ graph TD
     REPL --> Session["Session Lifecycle & Compaction (src/session.pl)"]
     Session --> Store["Session Store (src/session_store.pl)"]
     REPL --> SessionsMenu["Sessions Menu (src/sessions_menu.pl)"]
-    
+
     Session --> Prompts["Adaptive Prompts (src/prompts.pl)"]
     SysInfo --> Prompts
     Prompts --> Providers["API Adapters (src/providers.pl)"]
-    
+
     Providers --> JSON["MiniJSON Engine (src/json.pl)"]
     JSON --> Transport["Curl Transport (src/transport.pl)"]
-    Transport --> API["Cloud / Local Endpoints"]
-    
+    Transport --> API["Cloud / LAN Endpoints"]
+
     Providers --> ToolDispatch["Tool Dispatcher (src/tools.pl)"]
     ToolDispatch --> Safety{"Safety Gate<br/>confirm_tool()"}
-    Safety --> Tools["Built-in Tools<br/>read/write/edit/search/fetch/shell/subagent"]
+    Safety --> Tools["9 Native Tools<br/>read/write/edit/list/grep/glob/fetch/shell/subagent"]
     Safety --> MCPClient["Remote MCP Client (src/mcp.pl)"]
-    
+
     Providers --> UI["UI & Banner (src/ui.pl)"]
     Providers --> MD["Markdown Engine (src/markdown.pl)"]
     UI --> REPL
@@ -52,69 +51,83 @@ graph TD
 
 ## 3. Modular Source Tree (`src/`) & Build System
 
-The codebase is split into 16 modular files in `src/` concatenated in a strict manifest order by `build.pl`:
+The codebase is organized into **16 modular source files** in `src/` concatenated in a strict manifest order by `build.pl`:
 
 | Order | Module | Core Responsibilities |
 | :--- | :--- | :--- |
-| 1 | `src/header.pl` | Pragmas, global configuration, color constants, environment loading (`load_env_file`). |
-| 2 | `src/system_info.pl` | Multi-platform hardware/OS detection, `system.info` persistence, ASCII table formatting, `<system_environment>` rules synthesis. |
-| 3 | `src/prompts.pl` | Adaptive `$SYSTEM_PROMPT` composition, sub-agent prompts ('plan' & 'build'), `AGENTS.md` discovery, and `SKILL.md` frontmatter indexing. |
-| 4 | `src/json.pl` | Pure-Perl `MiniJSON` recursive descent parser and serializer. |
-| 5 | `src/transport.pl` | `call_api` curl execution, exponential backoff retries, shell quotation, certificate verification. |
-| 6 | `src/providers.pl` | Request building and response parsing for Anthropic, Gemini, and OpenAI backends. |
+| 1 | `src/header.pl` | Pragmas, global configuration, `env_lookup` (`CODE_*` with `CLAUDE_*` fallbacks), color constants, environment loading (`load_env_file`), `configure_provider`. |
+| 2 | `src/system_info.pl` | Multi-platform hardware/OS detection, `system.info` persistence, 80-column ASCII table formatting, and dynamic `<system_environment>` prompt rule synthesis. |
+| 3 | `src/prompts.pl` | Adaptive `$SYSTEM_PROMPT` composition, sub-agent prompts (`plan` & `build`), `AGENTS.md` discovery, and bounded 4 KB `SKILL.md` frontmatter indexing. |
+| 4 | `src/json.pl` | Pure-Perl `MiniJSON` recursive-descent parser and serializer. |
+| 5 | `src/transport.pl` | `call_api` curl execution via hardened `0600` tempfiles and `-K` curl configs (keeping API keys out of `ps`), exponential backoff retries (default 3 retries, 5s base delay doubled up to 60s), and live elapsed timer. |
+| 6 | `src/providers.pl` | Request building, response parsing, and model discovery for Anthropic, Gemini, and OpenAI-compatible backends. |
 | 7 | `src/models_menu.pl` | Interactive curses-like model selection menu with dynamic pagination. |
-| 8 | `src/session_store.pl` | Session persistence (schema v1), atomic JSON file writes (`0600`), rebuildable index (`index.json`), retention pruning, and exact/prefix ID resolution. |
-| 9 | `src/session.pl` | Session lifecycle, state accessors, slash command handlers (`/new`, `/compact`, `/stats`, `/ctx`, `/session`, `/sysinfo`), LLM auto-titling. |
+| 8 | `src/session_store.pl` | Session persistence (schema v1), atomic JSON file writes (`0600`), rebuildable index (`index.json`), retention pruning (default 100), and exact/prefix ID resolution. |
+| 9 | `src/session.pl` | Session lifecycle, state accessors, slash command handlers (`/new`, `/compact`, `/stats`, `/ctx`, `/session`, `/sysinfo`), and background LLM auto-titling. |
 | 10 | `src/sessions_menu.pl` | Interactive curses-like terminal session switcher (`/sessions`, `/sessions all`), non-TTY fallback, and 80-column line-width safety guards. |
-| 11 | `src/tools.pl` | Tool schemas (`read_file`, `write_file`, `edit_file`, `search_files`, `fetch_url`, `run_shell`, `invoke_subagent`), execution dispatcher, permission prompts. |
+| 11 | `src/tools.pl` | All 9 native tool schemas (`read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `glob`, `run_shell`, `fetch_url`, `invoke_subagent`), sub-agent runner, execution dispatcher, and `confirm_tool()` permission prompts. |
 | 12 | `src/mcp.pl` | Remote Model Context Protocol (MCP) client, JSON-RPC 2.0 protocol engine, dynamic tool discovery and registration, curl transport, and `/mcp` command handler. |
-| 13 | `src/terminal.pl` | Pure-Perl interactive readline implementation with history and ANSI cursor positioning. |
-| 14 | `src/markdown.pl` | Pure-Perl 5.8.6 Markdown renderer tailored for Mac OS X 10.4 Tiger `Terminal.app` (`render_markdown`, ASCII tables, and standalone CLI preview mode). |
-| 15 | `src/ui.pl` | Formatting helpers for tool calls, session resume summaries, sub-agent tree visuals, summaries, thinking status, and ANSI-aware `slow_print`. |
+| 13 | `src/terminal.pl` | Pure-Perl interactive readline implementation with raw `stty`, history, CJK width handling, and VT100 ANSI cursor positioning. |
+| 14 | `src/markdown.pl` | Pure-Perl 5.8.6 Markdown renderer tuned for 80-column terminals including Tiger `Terminal.app` and Linux TTY/SSH (`render_markdown`, ASCII tables, and standalone CLI preview mode). |
+| 15 | `src/ui.pl` | Compact banner, tool-call and session-resume summaries, sub-agent tree visuals, thinking status, and ANSI-aware `slow_print`. |
 | 16 | `src/main.pl` | Guarded entrypoint (`unless (caller)`) with CLI argument parsing (`--session`), session auto-saving, REPL loop, and turnaround. |
 
 ### Build System (`build.pl`)
-* `perl build.pl`: Concatenates `src/*.pl` into `code-agent.pl`, sets executable permissions (`chmod 0755`), and verifies syntax with `perl -c`.
-* `perl build.pl --check`: Compares disk artifact with source tree without modifications (exit 0 if in sync, non-zero otherwise).
-* `code-agent.pl` is ignored in Git via `.gitignore`, preserving clean repository diffs.
+* `perl build.pl`: Concatenates the 16 modules in `src/` into standalone `code-agent.pl`, applies `chmod 0755`, and verifies syntax with `perl -c`.
+* `perl build.pl --check`: Compares the on-disk `code-agent.pl` artifact against `src/` without modifying files (exit 0 if in sync, non-zero otherwise).
+* `code-agent.pl` is listed in `.gitignore` so source changes stay modular and diffs remain clean.
 
 ---
 
-## 4. Hardware & Environment Detection Subsystem
+## 4. Environment Awareness & Host Detection Subsystem
 
-Located in `src/system_info.pl` (with standalone CLI `scripts/detect_system_info.pl`):
-* **Host Discovery**: Detects OS codename and kernel via `sw_vers` and `uname`, hostname, CPU model (G3 `ppc75`/`ppc74x`, G4 `ppc74xx`, G5 `ppc970`, Intel, or Apple Silicon), core counts via `hw.ncpu`, physical memory via `hw.memsize`, Bash version, running Perl, and discovered Python runtimes in `$PATH`.
-* **Atomic Profile Persistence**: Formats a key-value text profile into `~/.code-agent/system.info` (`0644` permissions) using a temporary file and atomic rename pattern.
-* **Dynamic Environment Rules**: Generates dynamic `<system_environment>` XML blocks injected into system prompts, tailoring BSD vs GNU syntax, TLS curl requirements, and Python guidelines to the detected host machine.
-* **Terminal Table Box Formatter**: Generates an 80-column retro green-bordered ASCII box table for installer setup and interactive display via `/sysinfo`.
+Environment awareness is a core differentiator of Code Agent: rather than emitting scripts that blindly assume GNU utilities, Bash 4+, or Python 3, the agent inspects the actual host and adapts its system prompt so generated commands work reliably on the target machine.
+
+Implemented in `src/system_info.pl` (with standalone CLI utility `scripts/detect_system_info.pl`):
+
+* **7 Detected Host Fields (`detect_system_info()`)**:
+  Collects `OS`, `Host`, `CPU`, `RAM`, `Bash`, `Perl`, and `Python`:
+  * **macOS (`Darwin`)**: Queries `sw_vers`, `uname`, and `sysctl` (`hw.machine`, `machdep.cpu.brand_string`, `hw.ncpu`, `hw.memsize` with `hw.physmem` fallback) — identifying PowerPC G3 (`ppc75`/`ppc74x`), G4 (`ppc74xx`), G5 (`ppc97x`), Intel, or Apple Silicon CPUs.
+  * **Linux**: Reads `/etc/os-release` (`PRETTY_NAME`), `uname`, `/proc/cpuinfo` (model/CPU and processor count), and `/proc/meminfo` (`MemTotal`).
+  * **Cross-platform runtimes**: Probes `bash --version`, running Perl version (`$^V`) and `$Config{archname}`, and Python interpreters across `$PATH` plus standard bin directories (`/usr/bin`, `/usr/local/bin`, `/opt/local/bin`, `/sw/bin`, `/opt/homebrew/bin`).
+* **Atomic Profile Persistence**: Writes the key-value profile to `~/.code-agent/system.info` (`chmod 0644`, overridable via `CODE_SYSTEM_INFO_FILE`) using a temporary file and atomic `rename()`.
+* **Heuristic `<system_environment>` Rule Synthesis (`format_system_environment_rules()`)**:
+  Injects structured rules into the system prompt derived from the detected profile:
+  * **Shell & Userland**: Checks the detected `Bash` major version (flagging versions `< 4` as lacking `declare -A` and `|&`) and heuristically selects **GNU userland** (`sed -i`, `grep -P` supported) when `OS` matches `Linux|GNU` vs **BSD userland** (`sed -i ''`, `find .`, no `grep -P`) otherwise.
+  * **HTTPS / `curl` (heuristic)**: `detect_system_info()` does not probe `curl` directly; instead, `_format_env_https()` inspects `OS`, `CPU`, and `Host` for legacy PowerPC / Mac OS X 10.0–10.6 / Darwin 1–10 signatures and emits either `"$CODE_CURL" --cacert "$CODE_CACERT"` guidance (for legacy Macs whose stock `curl` lacks modern TLS) or standard system `curl` guidance (for modern macOS and Linux).
+  * **Toolchain**: Emits Python 2.3 compatibility hints (`except X, e:`, `urllib2`, no f-strings, GCC 4.0) when Python 2.3 is detected, or dual Python 2.x/3.x (`python3`) guidance alongside the running Perl version.
+* **80-Column ASCII Table Formatter**: `format_system_info_table()` formats the profile into a plain-ASCII bordered table (`+---+`) used during installation, by `scripts/detect_system_info.pl`, and inside sessions via `/sysinfo` (alias `/system`).
 
 ---
 
 ## 5. Session Persistence & Compaction Subsystem
 
 Implemented across `src/session_store.pl`, `src/session.pl`, and `src/sessions_menu.pl`:
-* **Schema v1 JSON**: Each conversation is stored in `~/.code-agent/sessions/<id>.json` (`0600` permissions) with metadata cached in `index.json`.
-* **Short Session IDs**: Generated using human-friendly `MMDD-XXXX` timestamps (e.g. `1129-6424`).
-* **Auto-Titling**: After the first completed turn, a lightweight background LLM query generates a concise, descriptive title (< 25 characters).
-* **Compaction Engine**: When history exceeds configured character or turn thresholds, older messages are summarized while strictly keeping `tool_use_id` blocks paired with their results.
-* **Interactive Switcher**: Terminal curses-like menu with 80-column line wrapping protection, vim navigation (`j`/`k`), and prefix search.
+
+* **Schema v1 JSON**: Each conversation is persisted atomically to `~/.code-agent/sessions/<id>.json` (`0600` permissions) with metadata cached in a rebuildable `index.json` and retention pruning (default `100` sessions via `CODE_MAX_SESSIONS`).
+* **Short Session IDs**: Human-friendly `MMDD-XXXX` identifiers (e.g. `1129-6424`), resolvable by exact ID or unique case-insensitive prefix.
+* **Auto-Titling**: After the first completed exchange, a lightweight background LLM query generates a concise title (sanitized to alphanumeric/spaces, at most 25 characters).
+* **Tool-Output Compaction Engine**: On constrained CPUs, re-serializing huge conversation histories slows down pure-Perl JSON encoding. When history exceeds configured thresholds (default `100,000` characters or `10` user turns) — or manually via `/compact` — older verbose tool results are truncated (default caps: 20 lines keeping 8 head/tail lines, and 2,000 bytes keeping 500 head/tail bytes) while strictly preserving `tool_use_id` / `tool_result` pairing and `<untrusted_tool_output>` fences.
+* **Interactive Switcher**: Curses-like terminal menu (`/sessions`, `/sessions all`) with 80-column line wrapping protection, arrow/`j`/`k` navigation, and non-TTY fallback.
 
 ---
 
 ## 6. `MiniJSON`: Zero-Dependency JSON Engine
 
-To avoid external C dependencies like `JSON::XS` or CPAN's `JSON::PP`, `src/json.pl` implements a recursive descent parser:
-* **Encoding**: Transforms Perl hashes, arrays, strings, numbers, booleans, and undef into RFC 8259 JSON.
-* **Decoding**: High-performance character-by-character scanner handling string escapes (`\n`, `\t`, `\"`, `\\`, `\/`, `\uXXXX`), nested objects, numbers, and arrays.
-* **UTF-8 Handling**: Operates cleanly on decoded text strings, preventing double-encoding artifacts.
+To avoid external C extensions (`JSON::XS`) or CPAN modules (`JSON::PP`), `src/json.pl` implements a self-contained recursive-descent JSON engine:
+
+* **Encoding**: Transforms Perl hashes, arrays, strings, numbers, scalar-ref booleans, and `undef` into RFC 8259 JSON, using core `B::svref_2object` SV flags to accurately distinguish numeric values from strings.
+* **Decoding**: Character-by-character scanner handling escapes (`\n`, `\t`, `\r`, `\b`, `\f`, `\"`, `\\`, `\/`, `\uXXXX`), full UTF-16 surrogate pair decoding (`\uD800..\uDBFF\uDC00..\uDFFF`), nested objects, arrays, booleans, `null`, and numbers.
+* **UTF-8 Handling**: Operates cleanly on decoded character strings, avoiding double-encoding artifacts.
 
 ---
 
 ## 7. Pure-Perl ANSI Terminal Engine
 
-Located in `src/terminal.pl`, this module implements a complete interactive readline engine:
-* Puts the terminal into raw mode (`stty raw -echo`) and restores canonical mode on exit.
-* Dynamically detects screen size using `TIOCGWINSZ` ioctl with VT100 fallback probes.
-* Issues VT100 Device Status Report (DSR `\e[6n`) queries to locate the actual hardware cursor on screen.
-* Calculates visual display width using East Asian Width tables for Japanese and CJK character support.
-* Preserves command history across session turns.
+Located in `src/terminal.pl`, this module implements an interactive readline editor with zero `Term::ReadLine` dependencies:
+
+* Enters raw terminal mode (`stty raw -echo`) during input and restores canonical mode cleanly on exit.
+* Keeps `STDIN` as raw bytes and decodes UTF-8 at line/buffer boundaries, preventing Perl 5.8.6 PerlIO multibyte buffer-split corruption.
+* Measures real terminal dimensions via cursor-movement + VT100 Cursor Position Report (CPR `\e[6n`) probing (`_probe_terminal_size`), with a 2-second cached `stty size` fallback (invalidated on `SIGWINCH`) and safe 80-column default — avoiding desynced or `0 0` pty sizes observed on vintage hardware.
+* Tracks visual line wrapping using CJK East Asian Width calculations for double-width characters.
+* Maintains interactive command history across turns.

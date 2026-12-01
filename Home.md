@@ -1,28 +1,32 @@
-# Code Agent for PowerPC Mac
+# Code Agent
 
-Welcome to the **Code Agent for PowerPC Mac** (`ppc-code-ai-agent`) wiki!
+**Lightweight, Portable, Environment-Aware AI Coding Agent**  
+*Lightweight. Portable. Environment-aware. — Modern AI. Vintage Hardware. Minimal Footprint.*  
+*A modern AI coding agent that doesn't need a modern computer.*
 
-`ppc-code-ai-agent` is a self-contained, interactive terminal AI coding assistant engineered specifically for vintage PowerPC Macintosh computers running **Apple Mac OS X 10.4 (Tiger)** or **10.5 (Leopard)**, as well as modern macOS and Linux workstations.
+Welcome to the **Code Agent** (`ppc-code-ai-agent`) wiki!
 
-It brings modern agentic coding capabilities—reading files, writing files, targeted line replacements, recursive project search, web content fetching, and running shell commands—to classic Apple hardware (iBook G4, PowerBook G4, PowerMac G4/G5, iMac G4/G5, Mac mini G4) using **Anthropic Claude**, **Google Gemini**, or **local LAN OpenAI-compatible models (Ollama / llama.cpp)**.
+Code Agent is a self-contained, interactive terminal AI coding assistant built in **100% pure Perl 5.8.6** with **zero CPAN dependencies**. It runs inside a **~9–15 MB RAM** process across constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger with stock Perl 5.8.6 / 10.5 Leopard with stock Perl 5.8.8)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) as well as **modern macOS and Linux**.
+
+Instead of competing with heavy Node.js, Electron, or Python-based agents on feature sprawl, Code Agent focuses on **minimal footprint**, **cross-architecture portability**, and **host environment awareness** — inspecting the machine it runs on so the scripts and commands it generates actually work there.
+
+> **Flagship Proof Point — Built on a PowerPC G4**: On a real **PowerPC G4 running Mac OS X Leopard**, Code Agent orchestrated autonomous sub-agents to design, implement, and debug an entire playable game end-to-end.
+
+**Honest Resource Model**: LLM inference runs remotely — via **Anthropic Claude**, **Google Gemini**, or a LAN OpenAI-compatible server (**Ollama**, `llama.cpp`, LocalAI) — while the local agent loop, file I/O, Git/shell tooling, and sub-agent orchestration stay inside a **~9–15 MB Perl process**. Child processes spawned by `run_shell` and external/remote MCP servers consume memory independently of the main agent process.
 
 ---
 
 ## Key Highlights
 
-* **Zero CPAN Dependencies**: 100% pure standard Perl 5.8.6. No compiling, no Xcode, and no MacPorts or Homebrew required.
-* **Modern TLS 1.2 & 1.3 on Tiger**: Bundles a precompiled PowerPC `curl` binary statically linked against OpenSSL 1.0.2u with the Mozilla CA certificate bundle, bypassing Tiger's outdated system SSL libraries.
-* **Hardware & Environment Detection Engine**: Automatically identifies your Mac's CPU (G3/G4/G5 model and cores), physical RAM, OS version/build, Darwin kernel, Bash version, running Perl, and installed Python runtimes. Persists to `~/.code-agent/system.info` and formats an 80-column retro ASCII profile table (`/sysinfo`).
-* **Adaptive System Prompts**: Eliminates static assumptions by tailoring the model's `<system_environment>` context to your detected architecture (BSD vs GNU userland, Bash 3.2 vs 4+, PowerPC TLS curl requirements vs modern curl).
-* **Session Persistence & Resumption**: Automatically saves conversations to `~/.code-agent/sessions/` with short, human-friendly session IDs (`MMDD-XXXX`), background LLM auto-titling, interactive terminal switcher (`/sessions`), and CLI resume (`--session <id>`).
-* **Automatic & Manual Context Compaction**: Intelligently summarizes older history while preserving active tool use/result pairing, maintaining tight token economy on vintage hardware (`/compact`, `/stats`).
-* **Pure-Perl JSON Engine (`MiniJSON`)**: Custom built-in recursive descent parser and encoder written in pure Perl.
-* **Full-Featured Interactive Line Editor**: Raw terminal mode (`stty raw -echo`) with VT100 ANSI cursor positioning, arrow keys, history recall, 80-column line wrapping safety, and multibyte UTF-8 preservation.
-* **Multi-Provider & Fast Switching**: Seamlessly switch between Anthropic Claude, Google Gemini (free tier), and local LAN models (`/claude`, `/gemini`, `/openai`, `/local`) without losing conversation context.
-* **Remote Model Context Protocol (MCP)**: Zero-dependency JSON-RPC 2.0 client supporting external tools over HTTP with SSE streaming, tool namespacing, and interactive `/mcp` management.
-* **Safe Autonomous or Manual Execution**: Configurable safety modes (`/auto` vs `/manual`) with interactive `[y/N]` confirmation prompts for all disk writes and command executions.
-* **Shell Hardening & Safety**: Command execution timeouts, stdout/stderr truncation guards, and `<untrusted_tool_output>` output spotlighting to prevent prompt injection.
-* **Two-Tone Retro ASCII Art & Markdown**: Hand-crafted 80-column ANSI terminal banner and pure-Perl Markdown renderer designed for vintage terminal displays.
+* **Minimal Footprint (~9–15 MB RAM) & Zero CPAN Dependencies**: 100% pure standard Perl targeting **Perl 5.8.6** (stock Mac OS X 10.4 Tiger) as its strict compatibility floor. No Node.js, Python 3, compilers, Xcode, Homebrew, or MacPorts required.
+* **Environment-Aware Code Generation (`system.info` / `/sysinfo`)**: Automatically detects 7 host properties (`OS`, `Host`, `CPU`, `RAM`, `Bash`, `Perl`, `Python`), saves them to `~/.code-agent/system.info`, renders an 80-column ASCII summary via `/sysinfo`, and injects dynamic `<system_environment>` rules into the system prompt (BSD vs GNU userland, Bash `< 4` limitations, legacy PowerPC TLS `curl` rules vs system `curl`, and Perl/Python toolchains).
+* **Modern TLS 1.2 & 1.3 Everywhere**: Uses system `curl` on modern macOS and Linux, and bundles a precompiled, statically-linked PowerPC `curl` binary (OpenSSL 1.0.2u, TLS 1.2/1.3) plus the Mozilla `cacert.pem` bundle for PowerPC Tiger/Leopard Macs.
+* **9 Native Tools & Autonomous Sub-Agents**: Reads and edits files (`read_file`, `write_file`, `edit_file`), explores directories and searches in-process (`list_dir`, `grep`, `glob`), runs hardened shell commands (`run_shell`), fetches web pages (`fetch_url`), and delegates complex tasks to isolated `plan` (read-only) and `build` sub-agents (`invoke_subagent`).
+* **Multi-Provider & Fast Switching**: Switch interactively between **Anthropic Claude**, **Google Gemini** (free tier available with no credit card), and **local LAN OpenAI-compatible models** (`/claude`, `/gemini`, `/openai`, `/local`) without losing conversation context.
+* **Session Persistence & Context Compaction**: Saves conversations automatically to `~/.code-agent/sessions/` with human-friendly `MMDD-XXXX` IDs, background LLM auto-titling, interactive switcher (`/sessions`), CLI resume (`--session <id>`), live metrics (`/stats`), and tool-output compaction (`/compact`) that preserves strict `tool_use_id` / `tool_result` pairing.
+* **Remote Model Context Protocol (MCP)**: Zero-dependency JSON-RPC 2.0 client supporting external tools over HTTP/SSE, tool namespacing, and interactive `/mcp` management.
+* **Pure-Perl `MiniJSON` & 80-Column Terminal UX**: Built-in recursive-descent JSON engine, raw VT100 line editor (`stty raw -echo`) with history, arrow keys, and CJK display width handling, plus a terminal-aware Markdown renderer suited for both vintage `Terminal.app` and minimal Linux TTY/SSH sessions.
+* **Safe Execution & Prompt Injection Defense**: Configurable `/manual` (default, `[y/N]` prompts) and `/auto` modes, shell timeouts (`30s`) and output caps (`8 KB` shell, `32 KB` fetch), plus `<untrusted_tool_output>` spotlighting.
 
 ---
 
@@ -30,24 +34,30 @@ It brings modern agentic coding capabilities—reading files, writing files, tar
 
 | Section | Description |
 | :--- | :--- |
-| **[Installation Guide](Installation-Guide)** | One-click setup via `Install.command` / `modern-install.command`, toolchain deployment, environment profiling, and API key configuration. |
-| **[User Guide & Slash Commands](User-Guide)** | How to use the interactive line editor, keyboard shortcuts, and slash commands (`/help`, `/sessions`, `/sysinfo`, `/models`, etc.). |
-| **[Session Management](Session-Management)** | Managing sessions, automatic saving, auto-titling, interactive switcher, context compaction, and CLI flags. |
-| **[Configuration & Environment](Configuration-&-Environment)** | Managing `~/.code-agent/` (`env`, `system.info`, `mcp.json`), API keys, model overrides, safety modes, and custom curl/cacert settings. |
-| **[Model Providers](Model-Providers)** | Setting up Google Gemini (free tier), Anthropic Claude, and local OpenAI-compatible endpoints over LAN. |
-| **[Model Context Protocol (MCP)](Model-Context-Protocol)** | Connecting to external MCP servers, tool discovery, SSE streaming, and runtime management via `/mcp`. |
+| **[Installation Guide](Installation-Guide)** | Setup for Linux (minimal/legacy/modern), modern macOS (`modern-install.command`), PowerPC Tiger/Leopard (`Install.command`), and direct `perl code-agent.pl` execution. |
+| **[Platforms & Benchmarks](Platforms-&-Benchmarks)** | PowerPC G4 Leopard full-game showcase, minimal Linux targets (Alpine, antiX, Tiny Core, Debian Minimal, Puppy, OpenWrt, Raspberry Pi), 3 RAM tiers (2 GB / 512 MB / 128–256 MB), and honest benchmark methodology. |
+| **[User Guide & Slash Commands](User-Guide)** | Interactive line editor, keyboard shortcuts, and slash commands (`/help`, `/sessions`, `/sysinfo`, `/models`, `/compact`, `/stats`, etc.). |
+| **[Session Management](Session-Management)** | Automatic session saving, auto-titling, interactive switcher, context compaction, and `--session` CLI resumption. |
+| **[Configuration & Environment](Configuration-&-Environment)** | Managing `~/.code-agent/` (`env`, `system.info`, `mcp.json`), `CODE_*` environment variables (with `CLAUDE_*` fallbacks), safety modes, and custom `curl`/`cacert` paths. |
+| **[Model Providers](Model-Providers)** | Setting up Google Gemini (free tier), Anthropic Claude, and local OpenAI-compatible endpoints (Ollama, `llama.cpp`, LocalAI) over LAN. |
+| **[Model Context Protocol (MCP)](Model-Context-Protocol)** | Connecting to external remote MCP servers, tool discovery, SSE streaming, and runtime management via `/mcp`. |
 | **[Skills & Custom Instructions](Skills-&-Custom-Instructions)** | Extending the agent with global/project `SKILL.md` skills (`~/.agents/skills/`, `./.agents/skills/`) and `AGENTS.md` instructions. |
-| **[Tools Reference](Tools-Reference)** | Detailed specifications and parameter references for the built-in agent tools (`read_file`, `write_file`, `edit_file`, `search_files`, `fetch_url`, `run_shell`, `invoke_subagent`). |
-| **[Architecture & Internals](Architecture-&-Internals)** | System design, 16-module source layout, pure-Perl constraints, `MiniJSON` engine, and manifest assembly pipeline. |
-| **[Developer Guide](Developer-Guide)** | Building from source (`build.pl`), 39 test suites (`prove`), compatibility checker, CI, and context graph maintenance. |
+| **[Tools Reference](Tools-Reference)** | Detailed specifications for all 9 native tools (`read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `glob`, `run_shell`, `fetch_url`, `invoke_subagent`) and remote MCP tools. |
+| **[Architecture & Internals](Architecture-&-Internals)** | Minimal-footprint design, 16-module source layout, Perl 5.8.6 baseline, environment profiler, `MiniJSON` engine, and `build.pl` assembly pipeline. |
+| **[Developer Guide](Developer-Guide)** | Building from source (`build.pl`), 44 automated test suites (`prove`), Perl 5.8.6 compatibility checker, CI, and context graph maintenance. |
 
 ---
 
 ## Quick Start in 3 Steps
 
-1. **Download & Transfer**: Copy the repository folder onto your PowerPC Mac via USB flash drive or network file sharing.
-2. **Install**: Double-click `Install.command` in the Finder (or `./modern-install.command` on modern machines) to detect system info and choose your AI provider.
-3. **Launch**: Open a Terminal window and type:
+1. **Get the Code**: Clone or copy the repository onto your machine (Git, USB drive, AFP/SMB, or SCP). On ultra-minimal Linux images such as **Alpine Linux**, ensure `perl` and `curl` are installed (`apk add perl curl bash` for the installer, or `apk add perl curl` to run `perl code-agent.pl` directly).
+2. **Install**:
+   * **Linux & modern macOS**: Run `./modern-install.command`
+   * **PowerPC Mac (Tiger / Leopard)**: Double-click `Install.command` in Finder or run `./Install.command`
+   *(The installer detects your host environment into `~/.code-agent/system.info` and configures Anthropic Claude or Google Gemini; local OpenAI/Ollama endpoints can be configured afterward via `/openai`.)*
+3. **Launch**: Open a new terminal window and run:
    ```bash
    code
+   # or 'code-agent' if VS Code already provides 'code'
+   # or run directly without installing: perl code-agent.pl
    ```

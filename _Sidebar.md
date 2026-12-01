@@ -4,6 +4,7 @@
 
 ### Getting Started
 * **[Installation Guide](Installation-Guide)**
+* **[Platforms & Benchmarks](Platforms-&-Benchmarks)**
 * **[User Guide & Commands](User-Guide)**
 * **[Session Management](Session-Management)**
 
