@@ -1,8 +1,8 @@
 # Skills & Custom Instructions
 
-**Code Agent** (`ppc-code-ai-agent`) supports automatic discovery of **Skills** (`SKILL.md`) and **Custom Instructions** (`AGENTS.md`) at both the global user level (`~/.agents/`) and the project workspace level (`./` and `./.agents/`).
+**PPCodeAgent** (`ppc-code-ai-agent`) supports automatic discovery of **Skills** (`SKILL.md`) and **Custom Instructions** (`AGENTS.md`) at both the global user level (`~/.agents/`) and the project workspace level (`./` and `./.agents/`).
 
-Implemented in pure **Perl 5.8.6** (`src/prompts.pl`) with zero CPAN dependencies, this mechanism extends Code Agent with reusable domain workflows and repository-specific rules while keeping startup I/O, token overhead, and memory usage tight across constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger / 10.5 Leopard)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) and **modern macOS/Linux**.
+Implemented in pure **Perl 5.8.6** (`src/prompts.pl`) with zero CPAN dependencies, this mechanism extends PPCodeAgent with reusable domain workflows and repository-specific rules while keeping startup I/O, token overhead, and memory usage tight across constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger / 10.5 Leopard)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) and **modern macOS/Linux**.
 
 ---
 

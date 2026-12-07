@@ -1,6 +1,6 @@
 # Session Management & Persistence
 
-Code Agent (`ppc-code-ai-agent`) includes an integrated pure-Perl session persistence and compaction engine designed to preserve work across terminal runs, switch between project directories, and keep memory usage compact (~9–15 MB RAM) on constrained systems — from vintage PowerPC Macs to 128–512 MB minimal Linux machines and modern desktops.
+PPCodeAgent (`ppc-code-ai-agent`) includes an integrated pure-Perl session persistence and compaction engine designed to preserve work across terminal runs, switch between project directories, and keep memory usage compact (~9–15 MB RAM) on constrained systems — from vintage PowerPC Macs to 128–512 MB minimal Linux machines and modern desktops.
 
 ---
 
@@ -78,7 +78,7 @@ code --session=1129-6424
 code --session 1129-64
 ```
 
-Upon resuming, Code Agent prints a brief summary header along with the last two user/assistant exchanges so you can pick up right where you left off.
+Upon resuming, PPCodeAgent prints a brief summary header along with the last two user/assistant exchanges so you can pick up right where you left off.
 
 ---
 
@@ -86,7 +86,7 @@ Upon resuming, Code Agent prints a brief summary header along with the last two 
 
 On constrained hardware (128–512 MB RAM Linux boxes, Raspberry Pis, and vintage PowerPC Macs), keeping in-memory conversation buffers and API payload sizes bounded is critical for both RAM footprint and response latency.
 
-Code Agent includes a **deterministic, zero-API-call compaction engine** (no extra LLM round-trip required):
+PPCodeAgent includes a **deterministic, zero-API-call compaction engine** (no extra LLM round-trip required):
 
 ### Automatic Compaction
 * Enabled by default (`CODE_AUTO_COMPACT=1`, legacy fallback `CLAUDE_AUTO_COMPACT`).

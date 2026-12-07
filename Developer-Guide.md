@@ -1,8 +1,8 @@
 # Developer Guide
 
-This guide covers contributing to **Code Agent** (`ppc-code-ai-agent`), working with the 16-module build system, enforcing the **Perl 5.8.6 compatibility floor**, running the 44 automated test suites, CI workflows, and maintaining codebase context graphs.
+This guide covers contributing to **PPCodeAgent** (`ppc-code-ai-agent`), working with the 16-module build system, enforcing the **Perl 5.8.6 compatibility floor**, running the 44 automated test suites, CI workflows, and maintaining codebase context graphs.
 
-Code Agent is engineered to stay **lightweight (~9–15 MB RAM)**, **portable**, and **environment-aware** with **zero CPAN dependencies** across constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger / 10.5 Leopard)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) as well as **modern macOS and Linux**.
+PPCodeAgent is engineered to stay **lightweight (~9–15 MB RAM)**, **portable**, and **environment-aware** with **zero CPAN dependencies** across constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger / 10.5 Leopard)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) as well as **modern macOS and Linux**.
 
 ---
 

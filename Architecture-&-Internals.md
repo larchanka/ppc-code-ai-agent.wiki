@@ -1,17 +1,17 @@
 # Architecture & Internals
 
-This page details the internal architecture, minimal-footprint engineering decisions, environment-awareness pipeline, and Perl 5.8.6 compatibility constraints behind **Code Agent** (`ppc-code-ai-agent`).
+This page details the internal architecture, minimal-footprint engineering decisions, environment-awareness pipeline, and Perl 5.8.6 compatibility constraints behind **PPCodeAgent** (`ppc-code-ai-agent`).
 
 ---
 
 ## 1. Minimal-Footprint Portability & the Perl 5.8.6 Baseline
 
-Code Agent is engineered to run anywhere a POSIX shell, Perl 5.8.6+, and TLS-capable `curl` exist — from **minimal and legacy Linux systems** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi, 128–512 MB RAM hardware) and **modern macOS/Linux** down to vintage **PowerPC Macs**.
+PPCodeAgent is engineered to run anywhere a POSIX shell, Perl 5.8.6+, and TLS-capable `curl` exist — from **minimal and legacy Linux systems** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi, 128–512 MB RAM hardware) and **modern macOS/Linux** down to vintage **PowerPC Macs**.
 
-To guarantee that portability across decades of Unix environments, Code Agent enforces **Mac OS X 10.4 Tiger (stock Perl 5.8.6)** as its strict compatibility floor (with **Mac OS X 10.5 Leopard** shipping stock **Perl 5.8.8**):
+To guarantee that portability across decades of Unix environments, PPCodeAgent enforces **Mac OS X 10.4 Tiger (stock Perl 5.8.6)** as its strict compatibility floor (with **Mac OS X 10.5 Leopard** shipping stock **Perl 5.8.8**):
 
 1. **Zero CPAN Dependencies**: Built 100% on the core Perl 5.8.6 standard library. On vintage OSes and stripped-down minimal Linux images alike, CPAN mirrors, compilers, Node.js, or Python 3 are often unavailable or impractical.
-2. **Minimal Memory Footprint (~9–15 MB RAM)**: The main Code Agent Perl process typically consumes ~9–15 MB of RAM, avoiding multi-hundred-megabyte Node/Electron/Python runtimes. *(LLM inference executes remotely via cloud APIs or a LAN server; child processes launched by `run_shell` and external MCP servers consume memory separately from the main Perl process.)*
+2. **Minimal Memory Footprint (~9–15 MB RAM)**: The main PPCodeAgent Perl process typically consumes ~9–15 MB of RAM, avoiding multi-hundred-megabyte Node/Electron/Python runtimes. *(LLM inference executes remotely via cloud APIs or a LAN server; child processes launched by `run_shell` and external MCP servers consume memory separately from the main Perl process.)*
 3. **Modern TLS Across Eras**: Uses system `curl` on modern macOS and Linux, and ships a prebuilt, statically-linked PowerPC `curl` binary (OpenSSL 1.0.2u, **TLS 1.2 & TLS 1.3**) with Mozilla `cacert.pem` so Tiger/Leopard Macs bypass their outdated SSLv3/TLS 1.0 system libraries.
 4. **Strict Perl 5.8.6 Syntax Discipline**: Strictly avoids Perl 5.10+ language features (no defined-or `//`, `state` variables, `say`, named regex captures, or smartmatch). Compliance is enforced mechanically via `scripts/check_minimum_version.pl` in CI.
 
@@ -81,7 +81,7 @@ The codebase is organized into **16 modular source files** in `src/` concatenate
 
 ## 4. Environment Awareness & Host Detection Subsystem
 
-Environment awareness is a core differentiator of Code Agent: rather than emitting scripts that blindly assume GNU utilities, Bash 4+, or Python 3, the agent inspects the actual host and adapts its system prompt so generated commands work reliably on the target machine.
+Environment awareness is a core differentiator of PPCodeAgent: rather than emitting scripts that blindly assume GNU utilities, Bash 4+, or Python 3, the agent inspects the actual host and adapts its system prompt so generated commands work reliably on the target machine.
 
 Implemented in `src/system_info.pl` (with standalone CLI utility `scripts/detect_system_info.pl`):
 

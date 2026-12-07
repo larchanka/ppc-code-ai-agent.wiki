@@ -1,6 +1,6 @@
 # Tools Reference
 
-**Code Agent** (`ppc-code-ai-agent`) equips the AI with **9 native tools** — plus dynamically discovered **remote MCP tools (`mcp__<server>__<tool>`)** — to inspect, search, and edit files, fetch web resources, execute hardened shell commands, and delegate multi-step tasks to isolated sub-agents.
+**PPCodeAgent** (`ppc-code-ai-agent`) equips the AI with **9 native tools** — plus dynamically discovered **remote MCP tools (`mcp__<server>__<tool>`)** — to inspect, search, and edit files, fetch web resources, execute hardened shell commands, and delegate multi-step tasks to isolated sub-agents.
 
 All native tools are implemented in **100% pure Perl 5.8.6** (`src/tools.pl`) with zero CPAN dependencies, keeping in-process file I/O and search inside the **~9–15 MB RAM** agent footprint across PowerPC Macs (Mac OS X 10.4 Tiger / 10.5 Leopard), minimal and legacy Linux distributions (Alpine, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi), and modern macOS/Linux. Strict JSON Schema definitions are exposed to **Anthropic Claude**, **Google Gemini**, and **OpenAI-compatible** backends.
 
@@ -141,7 +141,7 @@ Executes a command string in a POSIX subshell (`/bin/sh -c`) inside an isolated 
 * **Execution Timeout**: Enforces a default **30-second** timeout (configurable via `CODE_SHELL_TIMEOUT`, legacy `CLAUDE_SHELL_TIMEOUT`, or `SHELL_TIMEOUT`). On timeout, terminates the entire child process group (`TERM` followed by `KILL`) so runaway subprocesses cannot hang the agent.
 * **Output Truncation**: Caps captured output at **8,192 bytes (8 KB)** by default (configurable via `CODE_SHELL_MAX_OUTPUT`, legacy `CLAUDE_SHELL_MAX_OUTPUT`, or `SHELL_MAX_OUTPUT`) with UTF-8 safe decoding and a truncation notice.
 * **Untrusted Output Spotlighting**: All command outputs are wrapped in `<untrusted_tool_output>` fences with closing-tag escaping to guard against prompt injection.
-* **Honest Memory Accounting**: Child commands launched via `run_shell` (compilers, Git, test runners) allocate memory in their own OS processes independently of Code Agent's ~9–15 MB Perl process.
+* **Honest Memory Accounting**: Child commands launched via `run_shell` (compilers, Git, test runners) allocate memory in their own OS processes independently of PPCodeAgent's ~9–15 MB Perl process.
 
 ---
 
@@ -165,7 +165,7 @@ Fetches HTTP or HTTPS text responses (`http://` and `https://` schemes only) usi
 
 Spawns a specialized sub-agent synchronously in-process with its own fresh, isolated message history so complex multi-step work can run without polluting the parent conversation context.
 
-> **Flagship Proof Point**: On a real **PowerPC G4 running Mac OS X Leopard**, Code Agent used `invoke_subagent` (`plan` and `build` sub-agents) to design, implement, and debug a **complete playable game end-to-end** — proving that full agentic delegation runs reliably inside a lightweight ~9–15 MB pure-Perl client.
+> **Flagship Proof Point**: On a real **PowerPC G4 running Mac OS X Leopard**, PPCodeAgent used `invoke_subagent` (`plan` and `build` sub-agents) to design, implement, and debug a **complete playable game end-to-end** — proving that full agentic delegation runs reliably inside a lightweight ~9–15 MB pure-Perl client.
 
 ### Parameters
 * **`task`** *(string, required)*: Clear, detailed task description and instructions for the sub-agent.

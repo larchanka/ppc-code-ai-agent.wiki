@@ -1,6 +1,6 @@
 # Installation Guide
 
-Setting up **Code Agent** (`ppc-code-ai-agent`) requires only **Perl 5.8.6+** and **`curl`** — zero CPAN modules, no Node.js, no Python 3, no compilation, and no Xcode, Homebrew, or MacPorts.
+Setting up **PPCodeAgent** (`ppc-code-ai-agent`) requires only **Perl 5.8.6+** and **`curl`** — zero CPAN modules, no Node.js, no Python 3, no compilation, and no Xcode, Homebrew, or MacPorts.
 
 ---
 
@@ -14,7 +14,7 @@ Setting up **Code Agent** (`ppc-code-ai-agent`) requires only **Perl 5.8.6+** an
   * **Linux (Minimal / Legacy / Modern)**: Alpine Linux, antiX Linux, Tiny Core Linux, Debian Minimal, Puppy Linux, Raspberry Pi, Ubuntu/Debian/Fedora/Arch.
   * **Modern macOS**: Intel and Apple Silicon Macs.
   * **Vintage PowerPC Macs**: PowerPC G3, G4, or G5 running Mac OS X 10.4 Tiger or Mac OS X 10.5 Leopard.
-* **Memory**: **~9–15 MB RAM** for the main Code Agent Perl process (LLM inference runs remotely via cloud API or a LAN server; child processes from `run_shell` and external MCP servers use memory separately).
+* **Memory**: **~9–15 MB RAM** for the main PPCodeAgent Perl process (LLM inference runs remotely via cloud API or a LAN server; child processes from `run_shell` and external MCP servers use memory separately).
 * **Terminal**: Any VT100-compatible terminal emulator or Linux TTY/SSH console (including Apple `Terminal.app`).
 
 ---

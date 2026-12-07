@@ -1,10 +1,10 @@
 # Model Context Protocol (MCP)
 
-**Code Agent** (`ppc-code-ai-agent`) features a built-in, zero-dependency remote **Model Context Protocol (MCP)** client implemented in pure **Perl 5.8.6** (`src/mcp.pl`).
+**PPCodeAgent** (`ppc-code-ai-agent`) features a built-in, zero-dependency remote **Model Context Protocol (MCP)** client implemented in pure **Perl 5.8.6** (`src/mcp.pl`).
 
 This brings the open MCP standard for external AI tools to constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger / 10.5 Leopard)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) as well as **modern macOS and Linux**. Your agent can discover, connect to, and invoke tools hosted on remote or LAN MCP servers over HTTP/JSON-RPC (such as documentation search, wiki engines, databases, or internal services) across **Anthropic Claude**, **Google Gemini**, and **OpenAI-compatible models**.
 
-> **Honest Memory Accounting**: Code Agent's MCP client operates over short-lived HTTP/SSE JSON-RPC requests (`curl`), keeping the main agent process within its typical **~9–15 MB RAM** footprint. External MCP servers — whether hosted remotely over the internet, on a faster machine on your LAN, or as a separate daemon on localhost — run in their own processes and consume memory **independently** of Code Agent. On low-RAM hardware (128–512 MB), hosting heavy MCP servers remotely or on a LAN machine keeps local RAM usage minimal.
+> **Honest Memory Accounting**: PPCodeAgent's MCP client operates over short-lived HTTP/SSE JSON-RPC requests (`curl`), keeping the main agent process within its typical **~9–15 MB RAM** footprint. External MCP servers — whether hosted remotely over the internet, on a faster machine on your LAN, or as a separate daemon on localhost — run in their own processes and consume memory **independently** of PPCodeAgent. On low-RAM hardware (128–512 MB), hosting heavy MCP servers remotely or on a LAN machine keeps local RAM usage minimal.
 
 ---
 
@@ -21,7 +21,7 @@ This brings the open MCP standard for external AI tools to constrained and legac
 
 ## 2. Server Configuration & Discovery Precedence
 
-Remote MCP servers are defined in JSON format. On startup (`get_mcp_config_path()` and `load_mcp_config()`), Code Agent resolves the configuration file using the following **exact precedence** (first match wins):
+Remote MCP servers are defined in JSON format. On startup (`get_mcp_config_path()` and `load_mcp_config()`), PPCodeAgent resolves the configuration file using the following **exact precedence** (first match wins):
 
 1. **`CODE_MCP_CONFIG`** *(or legacy `CLAUDE_MCP_CONFIG`)* — Custom path to an MCP configuration JSON file (expands leading `~/`).
 2. **`./mcp_servers.json`** — Project-specific local configuration in the current working directory.
@@ -53,7 +53,7 @@ Both standard `{ "mcpServers": { ... } }` and flat `{ "server": { ... } }` JSON 
 * **`url`** *(string, required; alias `endpoint`)*: HTTP/HTTPS endpoint URL of the remote MCP server.
 * **`headers`** *(object or array of `"Key: Value"` strings, optional)*: Custom HTTP headers sent with every request (e.g. Bearer auth, API keys, custom routing).
 
-When saved by Code Agent (`save_mcp_config()`), parent directories are created with `0700` permissions and the config file is maintained at **`0600`** (`-rw-------`) to protect tokens.
+When saved by PPCodeAgent (`save_mcp_config()`), parent directories are created with `0700` permissions and the config file is maintained at **`0600`** (`-rw-------`) to protect tokens.
 
 ---
 
@@ -89,7 +89,7 @@ Connected to MCP server 'private-db'. Discovered 4 tool(s). Saved to /Users/user
 ## 4. Protocol Features & Compatibility
 
 ### SSE & Streaming Transport
-Modern MCP frameworks (such as FastMCP and DeepWiki) require clients to accept both `application/json` and `text/event-stream`. Code Agent automatically sends:
+Modern MCP frameworks (such as FastMCP and DeepWiki) require clients to accept both `application/json` and `text/event-stream`. PPCodeAgent automatically sends:
 
 ```http
 Accept: application/json, text/event-stream
@@ -100,7 +100,7 @@ When a server responds with Server-Sent Events (`event:` / `data:` frames), `_mc
 ### Gemini Schema Sanitizer
 Google Gemini's Function Declarations API enforces a strict protobuf schema subset and rejects schemas containing standard JSON Schema metadata fields with HTTP 400 (`INVALID_ARGUMENT: Unknown name "additionalProperties"...`).
 
-Code Agent's recursive schema cleaner (`_clean_gemini_schema()` in `src/providers.pl`) automatically:
+PPCodeAgent's recursive schema cleaner (`_clean_gemini_schema()` in `src/providers.pl`) automatically:
 * Retains only Gemini-supported schema keys (`type`, `format`, `description`, `nullable`, `enum`, `maxItems`, `minItems`, `required`, `properties`, `items`), pruning unsupported keywords (`additionalProperties`, `$schema`, `title`, `default`, etc.).
 * Simplifies polymorphic `anyOf` / `oneOf` unions into a primary variant with `nullable: true` when `null` is present.
 * Recursively normalizes nested object `properties` and array `items`.

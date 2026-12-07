@@ -1,6 +1,6 @@
 # Configuration & Environment
 
-Code Agent (`ppc-code-ai-agent`) stores configuration, environment profiles, sessions, and remote MCP settings inside a single self-contained directory at `~/.code-agent/`, keeping setup identical across minimal/legacy Linux, modern macOS/Linux, and vintage PowerPC Macs.
+PPCodeAgent (`ppc-code-ai-agent`) stores configuration, environment profiles, sessions, and remote MCP settings inside a single self-contained directory at `~/.code-agent/`, keeping setup identical across minimal/legacy Linux, modern macOS/Linux, and vintage PowerPC Macs.
 
 ---
 
@@ -36,7 +36,7 @@ All agent state lives under `$HOME/.code-agent/` (e.g. `/home/yourname/.code-age
 Standard POSIX shell variable syntax: `export KEY="VALUE"`, `export KEY=VALUE`, or bare `KEY=VALUE`. Comments starting with `#` and blank lines are ignored.
 
 ```bash
-# ~/.code-agent/env - Code Agent Configuration
+# ~/.code-agent/env - PPCodeAgent Configuration
 
 # Default AI provider: "gemini", "anthropic", or "openai"
 export CODE_PROVIDER="gemini"

@@ -1,16 +1,16 @@
-# Code Agent
+# PPCodeAgent
 
 **Lightweight, Portable, Environment-Aware AI Coding Agent**  
 *Lightweight. Portable. Environment-aware. — Modern AI. Vintage Hardware. Minimal Footprint.*  
 *A modern AI coding agent that doesn't need a modern computer.*
 
-Welcome to the **Code Agent** (`ppc-code-ai-agent`) wiki!
+Welcome to the **PPCodeAgent** (`ppc-code-ai-agent`) wiki!
 
-Code Agent is a self-contained, interactive terminal AI coding assistant built in **100% pure Perl 5.8.6** with **zero CPAN dependencies**. It runs inside a **~9–15 MB RAM** process across constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger with stock Perl 5.8.6 / 10.5 Leopard with stock Perl 5.8.8)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) as well as **modern macOS and Linux**.
+PPCodeAgent is a self-contained, interactive terminal AI coding assistant built in **100% pure Perl 5.8.6** with **zero CPAN dependencies**. It runs inside a **~9–15 MB RAM** process across constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger with stock Perl 5.8.6 / 10.5 Leopard with stock Perl 5.8.8)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) as well as **modern macOS and Linux**.
 
-Instead of competing with heavy Node.js, Electron, or Python-based agents on feature sprawl, Code Agent focuses on **minimal footprint**, **cross-architecture portability**, and **host environment awareness** — inspecting the machine it runs on so the scripts and commands it generates actually work there.
+Instead of competing with heavy Node.js, Electron, or Python-based agents on feature sprawl, PPCodeAgent focuses on **minimal footprint**, **cross-architecture portability**, and **host environment awareness** — inspecting the machine it runs on so the scripts and commands it generates actually work there.
 
-> **Flagship Proof Point — Built on a PowerPC G4**: On a real **PowerPC G4 running Mac OS X Leopard**, Code Agent orchestrated autonomous sub-agents to design, implement, and debug an entire playable game end-to-end.
+> **Flagship Proof Point — Built on a PowerPC G4**: On a real **PowerPC G4 running Mac OS X Leopard**, PPCodeAgent orchestrated autonomous sub-agents to design, implement, and debug an entire playable game end-to-end.
 
 **Honest Resource Model**: LLM inference runs remotely — via **Anthropic Claude**, **Google Gemini**, or a LAN OpenAI-compatible server (**Ollama**, `llama.cpp`, LocalAI) — while the local agent loop, file I/O, Git/shell tooling, and sub-agent orchestration stay inside a **~9–15 MB Perl process**. Child processes spawned by `run_shell` and external/remote MCP servers consume memory independently of the main agent process.
 

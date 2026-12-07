@@ -1,10 +1,10 @@
 # Model Providers
 
-Code Agent (`ppc-code-ai-agent`) supports three provider backends and lets you switch between them on the fly with `/claude`, `/gemini`, and `/openai` (alias: `/local`) while carrying your conversation context over seamlessly.
+PPCodeAgent (`ppc-code-ai-agent`) supports three provider backends and lets you switch between them on the fly with `/claude`, `/gemini`, and `/openai` (alias: `/local`) while carrying your conversation context over seamlessly.
 
 > **Remote / LAN Inference + Minimal Local Client**: Heavy LLM inference runs remotely (via Google Gemini, Anthropic Claude, or a LAN machine running Ollama / `llama.cpp` / LM Studio), while the local Perl client, file tools, shell orchestration, and sub-agents stay inside a **~9–15 MB RAM** process. This is how vintage PowerPC Macs, Raspberry Pis, and 128–512 MB minimal Linux machines run modern frontier coding models without local GPUs or heavy runtimes.
 
-If `CODE_PROVIDER` (or legacy `CLAUDE_PROVIDER`) is unset at startup, Code Agent selects `anthropic` when `ANTHROPIC_API_KEY` is already defined, or falls back to `gemini` (launching the guided free-tier setup wizard if `GEMINI_API_KEY` is missing).
+If `CODE_PROVIDER` (or legacy `CLAUDE_PROVIDER`) is unset at startup, PPCodeAgent selects `anthropic` when `ANTHROPIC_API_KEY` is already defined, or falls back to `gemini` (launching the guided free-tier setup wizard if `GEMINI_API_KEY` is missing).
 
 ---
 
@@ -32,7 +32,7 @@ When launched on Gemini without `GEMINI_API_KEY` set, the agent displays a guide
 * Any model with `generateContent` support returned dynamically by `/models`.
 
 ### Extended Thinking / Reasoning
-Code Agent configures Gemini thinking behavior via `GEMINI_THINKING` (fallbacks: `CODE_GEMINI_THINKING`, `CLAUDE_GEMINI_THINKING`), defaulting to `low` for snappy interactive latency on constrained hardware:
+PPCodeAgent configures Gemini thinking behavior via `GEMINI_THINKING` (fallbacks: `CODE_GEMINI_THINKING`, `CLAUDE_GEMINI_THINKING`), defaulting to `low` for snappy interactive latency on constrained hardware:
 * **Gemini 3.x models**: sends `thinkingLevel: "LOW"` by default, or `"HIGH"` when `GEMINI_THINKING=high`.
 * **Gemini 2.5 models**: sends `thinkingBudget: 0` by default, or `-1` (dynamic) when `GEMINI_THINKING=high`.
 
@@ -56,7 +56,7 @@ Anthropic's Claude models deliver top-tier coding, debugging, and architectural 
    export ANTHROPIC_API_KEY="sk-ant-api03-..."
    export CODE_PROVIDER="anthropic"
    ```
-   Or switch inside a running session with `/claude` (if unset, Code Agent prompts for the key and offers to save it to `~/.code-agent/env`).
+   Or switch inside a running session with `/claude` (if unset, PPCodeAgent prompts for the key and offers to save it to `~/.code-agent/env`).
 
 ### Supported Anthropic Models
 * `claude-sonnet-4-5-20250929` (Default)
@@ -69,7 +69,7 @@ Uses Anthropic Messages API v1 (`https://api.anthropic.com/v1/messages`) with na
 
 ## 3. OpenAI-Compatible Endpoints (LAN / Local LLMs)
 
-Vintage PowerPC Macs, Raspberry Pis, and 128–512 MB minimal Linux boxes cannot host 8B–70B LLMs locally — so you can run a local inference server on another machine on your LAN (or on `localhost` on a modern workstation) and connect Code Agent to it privately with zero cloud calls.
+Vintage PowerPC Macs, Raspberry Pis, and 128–512 MB minimal Linux boxes cannot host 8B–70B LLMs locally — so you can run a local inference server on another machine on your LAN (or on `localhost` on a modern workstation) and connect PPCodeAgent to it privately with zero cloud calls.
 
 ### Supported Backends
 * **Ollama**: `http://192.168.1.50:11434/v1`
@@ -88,7 +88,7 @@ export OPENAI_API_KEY="not-needed"
 ```
 If `CODE_MODEL` is unset, the OpenAI backend defaults to `local-model`.
 
-Or switch interactively during a session with `/openai` (or `/local`): when `OPENAI_BASE_URL` is unset, Code Agent prompts for the URL (normalizing trailing slashes and adding `http://` if omitted), model name, and optional API key, and offers to persist them to `~/.code-agent/env`.
+Or switch interactively during a session with `/openai` (or `/local`): when `OPENAI_BASE_URL` is unset, PPCodeAgent prompts for the URL (normalizing trailing slashes and adding `http://` if omitted), model name, and optional API key, and offers to persist them to `~/.code-agent/env`.
 
 The startup banner and status line display the active endpoint host:
 ```text

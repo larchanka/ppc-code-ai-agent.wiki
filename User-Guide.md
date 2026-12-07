@@ -9,7 +9,7 @@ This guide covers everyday usage, interactive terminal navigation, keyboard shor
 When you launch `code` (or `perl code-agent.pl`), you are greeted by the compact startup banner:
 
 ```text
-█·█·█  CodeAgent v1.4.5
+█·█·█  PPCodeAgent v1.4.5
  ▀ ▀   AI everywhere
 
  [gemini / gemini-3.5-flash-lite]  mode: manual
@@ -21,7 +21,7 @@ User>
 *(When remote MCP servers are configured, an additional line `MCP: <connected>/<total> servers connected (<N> tools)` is shown above the help hint.)*
 
 ### Visual Styling
-* **Mascot & `CodeAgent`**: Bold Blue (`\x1b[1m\x1b[34m`) for the body and title, Blue (`\x1b[34m`) for the mascot legs (`▀ ▀`).
+* **Mascot & `PPCodeAgent`**: Bold Blue (`\x1b[1m\x1b[34m`) for the body and title, Blue (`\x1b[34m`) for the mascot legs (`▀ ▀`).
 * **Version & Tagline (`AI everywhere`)**: Gray (`\x1b[90m`).
 * **Status line**: Shows the active provider, model, local server host (`@ host:port` when using an OpenAI-compatible endpoint), and current tool safety mode (`manual` or `auto`).
 * **Conversation Prompts**: `User>` in Blue (`\x1b[34m`), `Code AI>` in Magenta (`\x1b[35m`), compact tool summaries and thinking status in Yellow (`\x1b[33m`), and sub-agent execution trees in Cyan (`\x1b[36m`). All colors disable automatically when stdout is not a TTY or `NO_COLOR` is set.
@@ -56,7 +56,7 @@ Output layouts are engineered for standard 80×24 terminals, small PowerPC displ
 
 ## Safety & Autonomous Execution Modes
 
-Safety is built into every side-effect tool. Code Agent operates in two modes:
+Safety is built into every side-effect tool. PPCodeAgent operates in two modes:
 
 ### Manual Mode (`mode: manual` — Default)
 In manual mode, all tools with filesystem, command, or network side effects require explicit confirmation before running:

@@ -1,6 +1,6 @@
 # Platforms & Benchmarks
 
-**Code Agent** (`ppc-code-ai-agent`) is a **lightweight, portable, environment-aware AI coding agent** — *"a modern AI coding agent that doesn't need a modern computer."* Built in 100% pure **Perl 5.8.6** with **zero CPAN dependencies**, it runs inside a **~9–15 MB RAM** Perl process across vintage Macs, minimal and legacy Linux distributions, and modern Unix workstations.
+**PPCodeAgent** (`ppc-code-ai-agent`) is a **lightweight, portable, environment-aware AI coding agent** — *"a modern AI coding agent that doesn't need a modern computer."* Built in 100% pure **Perl 5.8.6** with **zero CPAN dependencies**, it runs inside a **~9–15 MB RAM** Perl process across vintage Macs, minimal and legacy Linux distributions, and modern Unix workstations.
 
 > **Status Legend**: This page strictly separates **Verified** platforms (tested on real hardware) from **Target / Planned** and **Experimental** platforms slated for upcoming benchmark runs. Unverified Linux tiers are explicitly marked as targets rather than completed benchmarks.
 
@@ -8,11 +8,11 @@
 
 ## 1. Flagship Proof Point: Full Game Built on a PowerPC G4 (Verified)
 
-Code Agent's strongest real-world demonstration to date ran on a **PowerPC G4 running Mac OS X 10.5 Leopard** (stock **Perl 5.8.8**):
+PPCodeAgent's strongest real-world demonstration to date ran on a **PowerPC G4 running Mac OS X 10.5 Leopard** (stock **Perl 5.8.8**):
 
-* **Real End-to-End Task**: Rather than stopping at a "hello world" boot test, Code Agent orchestrated autonomous **`plan`** and **`build`** sub-agents (`invoke_subagent`) to design, implement, and debug a **complete playable game** directly on the PowerPC G4.
+* **Real End-to-End Task**: Rather than stopping at a "hello world" boot test, PPCodeAgent orchestrated autonomous **`plan`** and **`build`** sub-agents (`invoke_subagent`) to design, implement, and debug a **complete playable game** directly on the PowerPC G4.
 * **Why It Matters**: It proves that a ~9–15 MB pure-Perl client can sustain multi-turn agentic workflows, isolated sub-agent delegation, tool execution, and environment-aware code generation on 20-year-old hardware where Node.js, Electron, and Python 3 agents cannot run.
-* **Strict Compatibility Floor**: While Leopard ships stock **Perl 5.8.8**, Code Agent enforces **Mac OS X 10.4 Tiger** (stock **Perl 5.8.6**) as its strict language and standard-library compatibility floor — verified in CI via `scripts/check_minimum_version.pl`. On both Tiger and Leopard, `./Install.command` deploys a precompiled, statically-linked PowerPC `curl` binary (OpenSSL 1.0.2u, **TLS 1.2 & TLS 1.3**) alongside Mozilla's `cacert.pem` bundle.
+* **Strict Compatibility Floor**: While Leopard ships stock **Perl 5.8.8**, PPCodeAgent enforces **Mac OS X 10.4 Tiger** (stock **Perl 5.8.6**) as its strict language and standard-library compatibility floor — verified in CI via `scripts/check_minimum_version.pl`. On both Tiger and Leopard, `./Install.command` deploys a precompiled, statically-linked PowerPC `curl` binary (OpenSSL 1.0.2u, **TLS 1.2 & TLS 1.3**) alongside Mozilla's `cacert.pem` bundle.
 
 ---
 
@@ -59,19 +59,19 @@ Real-world testing is organized into verified baselines plus three constrained-h
 
 Benchmark numbers for an AI coding agent are only meaningful when local overhead, child commands, external servers, and remote model inference are accounted for separately:
 
-| Component | Where It Runs | Typical Footprint & Code Agent Controls |
+| Component | Where It Runs | Typical Footprint & PPCodeAgent Controls |
 | :--- | :--- | :--- |
 | **LLM Inference** | **Remote** (Anthropic Claude, Google Gemini, or a LAN OpenAI-compatible server like Ollama / `llama.cpp` / LocalAI) | **0 local GPU/VRAM** on the host machine. Network traffic is plain HTTPS/HTTP JSON payloads via `curl`. |
 | **Main Agent Process (`code-agent.pl`)** | **Local** (single pure-Perl process) | **~9–15 MB RAM** typical RSS. Covers REPL, VT100 line editor, `MiniJSON`, session persistence (`~/.code-agent/sessions/`), context compaction (`100,000` chars / `10` turns default), and in-process tools (`read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `glob`). |
 | **Sub-Agents (`invoke_subagent`)** | **Local (in-process)** inside the same Perl process | Runs with a temporary isolated message list (capped at **50 turns**, no nested recursion) and returns only its final text summary to the parent session — adding temporary history RAM while active, then releasing it on completion. |
 | **Child Processes (`run_shell`, `curl`)** | **Local (short-lived / forked children)** | Measured **separately** from main Perl RSS. `run_shell` executes in an isolated process group (`setsid`) with default `30s` timeout (`CODE_SHELL_TIMEOUT`) and `8 KB` output cap (`CODE_SHELL_MAX_OUTPUT`). `fetch_url` uses `curl` capped at `32 KB` (`CODE_FETCH_MAX_OUTPUT`, `15s` timeout). Heavy compilers, Git repos, or test suites launched by `run_shell` consume their own RAM. |
-| **Remote MCP Servers** | **External** (remote host, LAN machine, or separate localhost daemon) | Measured **separately**. Code Agent connects over HTTP/SSE JSON-RPC 2.0 (`src/mcp.pl`, `20s` timeout); any MCP server process running on the same box adds its own memory footprint independently of Code Agent. |
+| **Remote MCP Servers** | **External** (remote host, LAN machine, or separate localhost daemon) | Measured **separately**. PPCodeAgent connects over HTTP/SSE JSON-RPC 2.0 (`src/mcp.pl`, `20s` timeout); any MCP server process running on the same box adds its own memory footprint independently of PPCodeAgent. |
 
 ---
 
 ## 5. Environment Awareness: Detected Fields vs. Heuristic Rules
 
-A core benchmark criterion is whether generated scripts and commands actually work on the host machine. Code Agent achieves this via `src/system_info.pl` (persisted to `~/.code-agent/system.info` and viewable via `/sysinfo` or `perl scripts/detect_system_info.pl`). For accurate benchmarking, note the exact boundary between **directly detected fields** and **heuristic prompt rules**:
+A core benchmark criterion is whether generated scripts and commands actually work on the host machine. PPCodeAgent achieves this via `src/system_info.pl` (persisted to `~/.code-agent/system.info` and viewable via `/sysinfo` or `perl scripts/detect_system_info.pl`). For accurate benchmarking, note the exact boundary between **directly detected fields** and **heuristic prompt rules**:
 
 * **7 Directly Detected Fields (`detect_system_info()`)**:
   1. `OS` (`sw_vers` + `uname` on macOS; `/etc/os-release` `PRETTY_NAME` + `uname` on Linux)
@@ -122,13 +122,13 @@ Record **main Perl process RSS** separately from peak child-process RSS and any 
 
 ## 7. "Can It Run On This?" — Public Showcase Series
 
-The benchmark roadmap doubles as a practical demonstration format — **"Can it run on this?"**: take an aging, unusual, or low-RAM machine, install an appropriate Unix/Linux OS, run Code Agent, and give it a **real coding task** to complete end-to-end:
+The benchmark roadmap doubles as a practical demonstration format — **"Can it run on this?"**: take an aging, unusual, or low-RAM machine, install an appropriate Unix/Linux OS, run PPCodeAgent, and give it a **real coding task** to complete end-to-end:
 
 * **PowerPC G4 (Mac OS X 10.5 Leopard)** — Build a complete playable game end-to-end using autonomous sub-agents *(Verified — flagship showcase)*.
 * **Alpine Linux on 512 MB RAM** — Build, test, and run a standalone CLI utility inside a minimal musl/BusyBox environment with remote LLM inference *(Primary next benchmark & demo)*.
 * **Legacy 32-bit x86 Linux (e.g., antiX Linux)** — Write and execute a practical system script on aging 32-bit PC hardware *(Planned)*.
 * **Raspberry Pi (512 MB+ ARM SBC)** — Complete a real Git-backed coding task over SSH with a ~9–15 MB local agent footprint *(Planned)*.
-* **Minimum Viable Environment Challenge (128–256 MB RAM)** — Test Tiny Core Linux, minimal Alpine, Debian Minimal (and experimentally OpenWrt) to discover the smallest Unix environment where Code Agent still completes a real coding task end-to-end *(Planned)*.
+* **Minimum Viable Environment Challenge (128–256 MB RAM)** — Test Tiny Core Linux, minimal Alpine, Debian Minimal (and experimentally OpenWrt) to discover the smallest Unix environment where PPCodeAgent still completes a real coding task end-to-end *(Planned)*.
 
 ---
 
