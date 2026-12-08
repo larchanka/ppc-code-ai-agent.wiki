@@ -43,8 +43,9 @@ Instead of competing with heavy Node.js, Electron, or Python-based agents on fea
 | **[Model Context Protocol (MCP)](Model-Context-Protocol)** | Connecting to external remote MCP servers, tool discovery, SSE streaming, and runtime management via `/mcp`. |
 | **[Skills & Custom Instructions](Skills-&-Custom-Instructions)** | Extending the agent with global/project `SKILL.md` skills (`~/.agents/skills/`, `./.agents/skills/`) and `AGENTS.md` instructions. |
 | **[Tools Reference](Tools-Reference)** | Detailed specifications for all 9 native tools (`read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `glob`, `run_shell`, `fetch_url`, `invoke_subagent`) and remote MCP tools. |
-| **[Architecture & Internals](Architecture-&-Internals)** | Minimal-footprint design, 16-module source layout, Perl 5.8.6 baseline, environment profiler, `MiniJSON` engine, and `build.pl` assembly pipeline. |
-| **[Developer Guide](Developer-Guide)** | Building from source (`build.pl`), 44 automated test suites (`prove`), Perl 5.8.6 compatibility checker, CI, and context graph maintenance. |
+| **[Lifecycle Hooks](Lifecycle-Hooks)** | User-written hook scripts at pre-tool-use, user-prompt-submit, post-tool-use, session-start and session-end: protocol, safety rules, fail-open behaviour, env vars, examples. |
+| **[Architecture & Internals](Architecture-&-Internals)** | Minimal-footprint design, 17-module source layout, Perl 5.8.6 baseline, environment profiler, `MiniJSON` engine, and `build.pl` assembly pipeline. |
+| **[Developer Guide](Developer-Guide)** | Building from source (`build.pl`), 49 automated test suites (`prove`), Perl 5.8.6 compatibility checker, CI, and context graph maintenance. |
 
 ---
 

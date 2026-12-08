@@ -27,6 +27,7 @@ graph TD
     REPL --> Session["Session Lifecycle & Compaction (src/session.pl)"]
     Session --> Store["Session Store (src/session_store.pl)"]
     REPL --> SessionsMenu["Sessions Menu (src/sessions_menu.pl)"]
+    REPL --> Hooks["Lifecycle Hooks (src/hooks.pl)"]
 
     Session --> Prompts["Adaptive Prompts (src/prompts.pl)"]
     SysInfo --> Prompts
@@ -51,7 +52,7 @@ graph TD
 
 ## 3. Modular Source Tree (`src/`) & Build System
 
-The codebase is organized into **16 modular source files** in `src/` concatenated in a strict manifest order by `build.pl`:
+The codebase is organized into **17 modular source files** in `src/` concatenated in a strict manifest order by `build.pl`:
 
 | Order | Module | Core Responsibilities |
 | :--- | :--- | :--- |
@@ -65,15 +66,16 @@ The codebase is organized into **16 modular source files** in `src/` concatenate
 | 8 | `src/session_store.pl` | Session persistence (schema v1), atomic JSON file writes (`0600`), rebuildable index (`index.json`), retention pruning (default 100), and exact/prefix ID resolution. |
 | 9 | `src/session.pl` | Session lifecycle, state accessors, slash command handlers (`/new`, `/compact`, `/stats`, `/ctx`, `/session`, `/sysinfo`), and background LLM auto-titling. |
 | 10 | `src/sessions_menu.pl` | Interactive curses-like terminal session switcher (`/sessions`, `/sessions all`), non-TTY fallback, and 80-column line-width safety guards. |
-| 11 | `src/tools.pl` | All 9 native tool schemas (`read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `glob`, `run_shell`, `fetch_url`, `invoke_subagent`), sub-agent runner, execution dispatcher, and `confirm_tool()` permission prompts. |
-| 12 | `src/mcp.pl` | Remote Model Context Protocol (MCP) client, JSON-RPC 2.0 protocol engine, dynamic tool discovery and registration, curl transport, and `/mcp` command handler. |
-| 13 | `src/terminal.pl` | Pure-Perl interactive readline implementation with raw `stty`, history, CJK width handling, and VT100 ANSI cursor positioning. |
-| 14 | `src/markdown.pl` | Pure-Perl 5.8.6 Markdown renderer tuned for 80-column terminals including Tiger `Terminal.app` and Linux TTY/SSH (`render_markdown`, ASCII tables, and standalone CLI preview mode). |
-| 15 | `src/ui.pl` | Compact banner, tool-call and session-resume summaries, sub-agent tree visuals, thinking status, and ANSI-aware `slow_print`. |
-| 16 | `src/main.pl` | Guarded entrypoint (`unless (caller)`) with CLI argument parsing (`--session`), session auto-saving, REPL loop, and turnaround. |
+| 11 | `src/hooks.pl` | Lifecycle hook runner: user scripts in `~/.code-agent/hooks/<event>.pl` run at pre-tool-use, user-prompt-submit, post-tool-use, session-start and session-end; fail-open, owner-only safety checks, timeout with process-group kill. See [Lifecycle Hooks](Lifecycle-Hooks). |
+| 12 | `src/tools.pl` | All 9 native tool schemas (`read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `glob`, `run_shell`, `fetch_url`, `invoke_subagent`), sub-agent runner, execution dispatcher, and `confirm_tool()` permission prompts. |
+| 13 | `src/mcp.pl` | Remote Model Context Protocol (MCP) client, JSON-RPC 2.0 protocol engine, dynamic tool discovery and registration, curl transport, and `/mcp` command handler. |
+| 14 | `src/terminal.pl` | Pure-Perl interactive readline implementation with raw `stty`, history, CJK width handling, and VT100 ANSI cursor positioning. |
+| 15 | `src/markdown.pl` | Pure-Perl 5.8.6 Markdown renderer tuned for 80-column terminals including Tiger `Terminal.app` and Linux TTY/SSH (`render_markdown`, ASCII tables, and standalone CLI preview mode). |
+| 16 | `src/ui.pl` | Compact banner, tool-call and session-resume summaries, sub-agent tree visuals, thinking status, and ANSI-aware `slow_print`. |
+| 17 | `src/main.pl` | Guarded entrypoint (`unless (caller)`) with CLI argument parsing (`--session`), session auto-saving, REPL loop, and turnaround. |
 
 ### Build System (`build.pl`)
-* `perl build.pl`: Concatenates the 16 modules in `src/` into standalone `code-agent.pl`, applies `chmod 0755`, and verifies syntax with `perl -c`.
+* `perl build.pl`: Concatenates the 17 modules in `src/` into standalone `code-agent.pl`, applies `chmod 0755`, and verifies syntax with `perl -c`.
 * `perl build.pl --check`: Compares the on-disk `code-agent.pl` artifact against `src/` without modifying files (exit 0 if in sync, non-zero otherwise).
 * `code-agent.pl` is listed in `.gitignore` so source changes stay modular and diffs remain clean.
 

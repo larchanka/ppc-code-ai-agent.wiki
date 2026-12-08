@@ -118,6 +118,9 @@ export GEMINI_API_KEY="AIzaSy..."
 | `CODE_MCP_CONFIG` | Path to MCP server configuration JSON (fallback: `CLAUDE_MCP_CONFIG`) | File path | `./mcp_servers.json` if present, else `~/.code-agent/mcp.json` |
 | `CODE_MCP_SERVERS` | Inline JSON string of MCP server definitions (fallback: `CLAUDE_MCP_SERVERS`) | Valid JSON object string | None |
 | `CODE_TMPDIR` | Temporary directory for curl request/response buffers (fallback: `CLAUDE_TMPDIR`) | Directory path | `~/.code-agent/tmp` if present, else `/tmp` |
+| `CODE_HOOKS` | Lifecycle hooks kill switch: `0` disables all hooks, any other value counts as enabled (see [Lifecycle Hooks](Lifecycle-Hooks)) | `0` or any other value | Enabled |
+| `CODE_HOOKS_DIR` | Directory holding lifecycle hook scripts (`<event>.pl`) | Directory path | `~/.code-agent/hooks` |
+| `CODE_HOOK_TIMEOUT` | Per-hook timeout in seconds; a timeout kills the hook's process group | Positive integer | `10` |
 | `NO_COLOR` | Disable all ANSI terminal colors when defined in the environment | Any value (presence check) | Unset (ANSI colors enabled on TTY) |
 
 ---

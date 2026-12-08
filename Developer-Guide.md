@@ -1,6 +1,6 @@
 # Developer Guide
 
-This guide covers contributing to **PPCodeAgent** (`ppc-code-ai-agent`), working with the 16-module build system, enforcing the **Perl 5.8.6 compatibility floor**, running the 44 automated test suites, CI workflows, and maintaining codebase context graphs.
+This guide covers contributing to **PPCodeAgent** (`ppc-code-ai-agent`), working with the 17-module build system, enforcing the **Perl 5.8.6 compatibility floor**, running the 49 automated test suites, CI workflows, and maintaining codebase context graphs.
 
 PPCodeAgent is engineered to stay **lightweight (~9–15 MB RAM)**, **portable**, and **environment-aware** with **zero CPAN dependencies** across constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger / 10.5 Leopard)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) as well as **modern macOS and Linux**.
 
@@ -9,10 +9,10 @@ PPCodeAgent is engineered to stay **lightweight (~9–15 MB RAM)**, **portable**
 ## 1. Development Workflow & Modular Build System
 
 ### Modifying Code
-Always edit the **16 modular source files** in `src/*.pl`. **Never edit `code-agent.pl` directly**, as it is a generated standalone distribution artifact assembled by `build.pl`.
+Always edit the **17 modular source files** in `src/*.pl`. **Never edit `code-agent.pl` directly**, as it is a generated standalone distribution artifact assembled by `build.pl`.
 
-`build.pl` concatenates the 16 modules in explicit manifest order:
-`src/header.pl`, `src/system_info.pl`, `src/prompts.pl`, `src/json.pl`, `src/transport.pl`, `src/providers.pl`, `src/models_menu.pl`, `src/session_store.pl`, `src/session.pl`, `src/sessions_menu.pl`, `src/tools.pl`, `src/mcp.pl`, `src/terminal.pl`, `src/markdown.pl`, `src/ui.pl`, `src/main.pl`.
+`build.pl` concatenates the 17 modules in explicit manifest order:
+`src/header.pl`, `src/system_info.pl`, `src/prompts.pl`, `src/json.pl`, `src/transport.pl`, `src/providers.pl`, `src/models_menu.pl`, `src/session_store.pl`, `src/session.pl`, `src/sessions_menu.pl`, `src/hooks.pl`, `src/tools.pl`, `src/mcp.pl`, `src/terminal.pl`, `src/markdown.pl`, `src/ui.pl`, `src/main.pl`.
 
 ```bash
 # 1. Edit the relevant module in src/ (e.g. src/system_info.pl)
@@ -32,7 +32,7 @@ perl -c code-agent.pl
 
 ## 2. Running Tests
 
-The test suite lives in `t/` and uses standard Perl `Test::More`. There are currently **44 test suites** covering **2,488 assertions**.
+The test suite lives in `t/` and uses standard Perl `Test::More`. There are currently **49 test suites** covering **3,219 assertions**.
 
 ```bash
 # Run the full test suite
@@ -103,7 +103,7 @@ Two GitHub Actions workflows live under `.github/workflows/`:
 
 * **`test.yml`** *(runs on pushes and PRs to `main`)*:
   * **`static-compatibility`**: Installs `libperl-minimumversion-perl`, builds `code-agent.pl`, verifies `perl build.pl --check`, runs `scripts/check_minimum_version.pl --perl 5.008006 --blame`, and executes `prove -I. t/*.t`.
-  * **`test`**: Builds `code-agent.pl`, verifies `perl build.pl --check`, and runs all 44 test suites on Ubuntu's modern Perl.
+  * **`test`**: Builds `code-agent.pl`, verifies `perl build.pl --check`, and runs all 49 test suites on Ubuntu's modern Perl.
   * **`test-perl-58`**: Installs **Perl 5.8** via `shogo82148/actions-setup-perl`, builds `code-agent.pl`, verifies `perl build.pl --check`, and executes the full test suite directly under Perl 5.8.
 * **`release.yml`** *(runs on `v*` tag pushes)*:
   * Builds `code-agent.pl`, verifies `perl build.pl --check`, and runs `prove -I. t/*.t`.
@@ -132,6 +132,6 @@ python3 ~/.gemini/config/skills/codebase-context-generator/scripts/verify_contex
 
 ## Related Documentation
 
-* **[Architecture & Internals](Architecture-&-Internals)** — Detailed breakdown of all 16 source modules, `MiniJSON`, and `src/system_info.pl`.
+* **[Architecture & Internals](Architecture-&-Internals)** — Detailed breakdown of all 17 source modules, `MiniJSON`, and `src/system_info.pl`.
 * **[Platforms & Benchmarks](Platforms-&-Benchmarks)** — Hardware tiers, minimal Linux targets, and the 8-point real-world benchmark checklist.
 * **[Tools Reference](Tools-Reference)** — Exact contracts for all 9 native tools and remote MCP dispatch.

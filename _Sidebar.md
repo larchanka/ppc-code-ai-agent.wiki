@@ -16,6 +16,7 @@
 * **[Model Context Protocol (MCP)](Model-Context-Protocol)**
 * **[Skills & Custom Instructions](Skills-&-Custom-Instructions)**
 * **[Tools Reference](Tools-Reference)**
+* **[Lifecycle Hooks](Lifecycle-Hooks)**
 
 ---
 
