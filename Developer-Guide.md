@@ -9,10 +9,10 @@ PPCodeAgent is engineered to stay **lightweight (~9–15 MB RAM)**, **portable**
 ## 1. Development Workflow & Modular Build System
 
 ### Modifying Code
-Always edit the **17 modular source files** in `src/*.pl`. **Never edit `code-agent.pl` directly**, as it is a generated standalone distribution artifact assembled by `build.pl`.
+Always edit the **18 modular source files** in `src/*.pl`. **Never edit `code-agent.pl` directly**, as it is a generated standalone distribution artifact assembled by `build.pl`.
 
-`build.pl` concatenates the 17 modules in explicit manifest order:
-`src/header.pl`, `src/system_info.pl`, `src/prompts.pl`, `src/json.pl`, `src/transport.pl`, `src/providers.pl`, `src/models_menu.pl`, `src/session_store.pl`, `src/session.pl`, `src/sessions_menu.pl`, `src/hooks.pl`, `src/tools.pl`, `src/mcp.pl`, `src/terminal.pl`, `src/markdown.pl`, `src/ui.pl`, `src/main.pl`.
+`build.pl` concatenates the 18 modules in explicit manifest order:
+`src/header.pl`, `src/system_info.pl`, `src/prompts.pl`, `src/json.pl`, `src/transport.pl`, `src/providers.pl`, `src/models_menu.pl`, `src/session_store.pl`, `src/session.pl`, `src/sessions_menu.pl`, `src/hooks.pl`, `src/tools.pl`, `src/subagents.pl`, `src/mcp.pl`, `src/terminal.pl`, `src/markdown.pl`, `src/ui.pl`, `src/main.pl`.
 
 ```bash
 # 1. Edit the relevant module in src/ (e.g. src/system_info.pl)
@@ -132,6 +132,6 @@ python3 ~/.gemini/config/skills/codebase-context-generator/scripts/verify_contex
 
 ## Related Documentation
 
-* **[Architecture & Internals](Architecture-&-Internals)** — Detailed breakdown of all 17 source modules, `MiniJSON`, and `src/system_info.pl`.
+* **[Architecture & Internals](Architecture-&-Internals)** — Detailed breakdown of all 18 source modules, `MiniJSON`, and `src/system_info.pl`.
 * **[Platforms & Benchmarks](Platforms-&-Benchmarks)** — Hardware tiers, minimal Linux targets, and the 8-point real-world benchmark checklist.
 * **[Tools Reference](Tools-Reference)** — Exact contracts for all 9 native tools and remote MCP dispatch.

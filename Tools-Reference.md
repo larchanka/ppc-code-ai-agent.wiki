@@ -172,6 +172,7 @@ Spawns a specialized sub-agent synchronously in-process with its own fresh, isol
 * **`subagent_type`** *(string, optional)*: Sub-agent role (defaults to `"build"`):
   * `"plan"`: Strictly read-only exploration agent restricted to `read_file`, `list_dir`, `grep`, and `glob` only. Cannot write/edit files, run shell commands, fetch URLs, or invoke remote MCP tools.
   * `"build"`: Implementation agent with access to all native tools (`read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `glob`, `run_shell`, `fetch_url`) plus connected remote MCP tools, excluding `invoke_subagent`.
+* **`model`** *(string, optional)*: Custom model ID to use for this sub-agent invocation (defaults to the main agent's active model when omitted, empty, or invalid for Gemini). Temporarily scopes `$MODEL` (and `$API_URL` for Gemini) via `local` so the main agent's configuration is automatically restored on return or error. Displayed inline as `[Sub-agent: <type> (<model>)]` in the start banner and tool summary.
 
 ### Constraints, Environment & Safety
 * **Hard Turn Budget**: Restricted to a maximum of **50 turns**, with per-turn countdown notes, a graceful exit warning starting at turn 47 (`max_turns - 3`), and up to 3 automatic continuations if a provider response is truncated or thinking-only.
