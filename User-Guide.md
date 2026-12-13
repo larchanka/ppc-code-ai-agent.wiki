@@ -41,6 +41,7 @@ The agent includes a pure-Perl raw-mode line editor (`src/terminal.pl`) built on
 | **Enter** | Submits the current input line. |
 | **Ctrl + C** | Cancels the current input line and returns to a fresh `User>` prompt. |
 | **Ctrl + D** (on empty line) / `exit` / `/exit` | Saves the current session and exits cleanly. |
+| **Esc × 2** (within `0.5s`) | Interrupts an in-progress request cleanly and returns to `User>` (see **[Hotkeys & Shortcuts](Hotkeys-&-Shortcuts)**). |
 
 ### Multibyte UTF-8 & CJK Support
 Perl 5.8.6 on Mac OS X 10.4 Tiger splits multibyte characters across incremental interactive read buffers when `:encoding(UTF-8)` is attached to `STDIN`. The line editor keeps `STDIN` as raw bytes, assembles full UTF-8 sequences explicitly before decoding, strips Tiger IME `0x16` (`LNEXT`) prefixes, and computes East Asian double-width character cells so Japanese, Chinese, accented European characters, and Unicode symbols wrap accurately on both vintage Macs and Linux terminals.

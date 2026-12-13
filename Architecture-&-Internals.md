@@ -59,6 +59,7 @@ The codebase is organized into **18 modular source files** in `src/` concatenate
 | 1 | `src/header.pl` | Pragmas, global configuration, `env_lookup` (`CODE_*` with `CLAUDE_*` fallbacks), color constants, environment loading (`load_env_file`), `configure_provider`. |
 | 2 | `src/system_info.pl` | Multi-platform hardware/OS detection, `system.info` persistence, 80-column ASCII table formatting, and dynamic `<system_environment>` prompt rule synthesis. |
 | 3 | `src/prompts.pl` | Adaptive `$SYSTEM_PROMPT` composition, sub-agent prompts (`plan` & `build`), `AGENTS.md` discovery, and bounded 4 KB `SKILL.md` frontmatter indexing. |
+| — | `src/interrupt.pl` | Non-blocking double-`Esc` (`0.5s`) interrupt watcher (`stty -icanon -echo` + `select()`), CSI/SS3 filtering, `interruptible_sleep()`, and `__INTERRUPTED__` helpers. |
 | 4 | `src/json.pl` | Pure-Perl `MiniJSON` recursive-descent parser and serializer. |
 | 5 | `src/transport.pl` | `call_api` curl execution via hardened `0600` tempfiles and `-K` curl configs (keeping API keys out of `ps`), exponential backoff retries (default 3 retries, 5s base delay doubled up to 60s), and live elapsed timer. |
 | 6 | `src/providers.pl` | Request building, response parsing, and model discovery for Anthropic, Gemini, and OpenAI-compatible backends. |

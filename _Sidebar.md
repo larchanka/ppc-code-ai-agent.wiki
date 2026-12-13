@@ -6,6 +6,7 @@
 * **[Installation Guide](Installation-Guide)**
 * **[Platforms & Benchmarks](Platforms-&-Benchmarks)**
 * **[User Guide & Commands](User-Guide)**
+* **[Hotkeys & Shortcuts](Hotkeys-&-Shortcuts)**
 * **[Session Management](Session-Management)**
 
 ---
