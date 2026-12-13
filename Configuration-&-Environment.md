@@ -117,6 +117,7 @@ export GEMINI_API_KEY="AIzaSy..."
 | `CODE_CACERT` | Path to Mozilla CA root certificate bundle (fallback: `CLAUDE_CACERT`) | File path to `.pem` bundle | `~/.code-agent/build/src/cacert.pem`, then `/usr/local/code-toolchain/cacert.pem`, then system trust store |
 | `CODE_MCP_CONFIG` | Path to MCP server configuration JSON (fallback: `CLAUDE_MCP_CONFIG`) | File path | `./mcp_servers.json` if present, else `~/.code-agent/mcp.json` |
 | `CODE_MCP_SERVERS` | Inline JSON string of MCP server definitions (fallback: `CLAUDE_MCP_SERVERS`) | Valid JSON object string | None |
+| `CODE_MCP_TASK_TIMEOUT` | Async MCP 2.0 task polling timeout in seconds (fallback: `CLAUDE_MCP_TASK_TIMEOUT`) | Positive integer | `120` |
 | `CODE_TMPDIR` | Temporary directory for curl request/response buffers (fallback: `CLAUDE_TMPDIR`) | Directory path | `~/.code-agent/tmp` if present, else `/tmp` |
 | `CODE_HOOKS` | Lifecycle hooks kill switch: `0` disables all hooks, any other value counts as enabled (see [Lifecycle Hooks](Lifecycle-Hooks)) | `0` or any other value | Enabled |
 | `CODE_HOOKS_DIR` | Directory holding lifecycle hook scripts (`<event>.pl`) | Directory path | `~/.code-agent/hooks` |

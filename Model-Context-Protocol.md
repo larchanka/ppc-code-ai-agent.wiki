@@ -10,12 +10,14 @@ This brings the open MCP standard for external AI tools to constrained and legac
 
 ## 1. Overview & Architecture
 
-* **Standard**: Implements the [Model Context Protocol](https://modelcontextprotocol.io/) (`2024-11-05` specification, `$MCP_PROTOCOL_VERSION`) using JSON-RPC 2.0 (`initialize` -> `notifications/initialized` -> paginated `tools/list` -> `tools/call`).
+* **Standard**: Implements the [Model Context Protocol](https://modelcontextprotocol.io/) **2.0 (`2026-07-28`)** (`$MCP_PROTOCOL_VERSION`) with automatic fallback to **MCP 1.x (`2024-11-05`)** (`$MCP_LEGACY_PROTOCOL_VERSION`) over JSON-RPC 2.0:
+  * **Stateless MCP 2.0**: Sends `server/discover` (avoiding stateful session setup), injects `params._meta` (`io.modelcontextprotocol/protocolVersion`, `clientInfo`, `clientCapabilities`), and includes `MCP-Protocol-Version` HTTP headers.
+  * **Automatic 1.x Fallback**: On `-32601` / `-32600` / HTTP `405` / `501` (or when `protocolVersion` is pinned to `2024-11-05` in config), seamlessly falls back to `initialize` -> `notifications/initialized` -> paginated `tools/list`.
 * **Pure-Perl Engine**: Implemented with standard Perl 5.8.6 core modules and `MiniJSON` — zero external CPAN modules required.
 * **Cross-Platform Transport**: Communicates over HTTP/HTTPS using system `curl` on modern macOS and Linux, or the bundled TLS 1.2/1.3 PowerPC `curl` binary and `cacert.pem` on PowerPC Tiger/Leopard (configurable via `CODE_CURL` / `CODE_CACERT`, with legacy `CLAUDE_CURL` / `CLAUDE_CACERT` fallbacks).
 * **Security & Credential Masking**: HTTP request headers and authorization tokens are written to temporary `curl` config files (`-K`, permission `0600`) and unlinked immediately after each call. Tokens are never passed as command-line arguments, preventing credential exposure in `ps`.
-* **Session Tracking**: Automatically captures `mcp-session-id` response headers (or `sessionId` in response results) and forwards `mcp-session-id` across subsequent calls for stateful MCP servers.
-* **Non-Blocking Resilience**: Enforces a **20-second** request timeout (`$MCP_TIMEOUT = 20`). Unreachable servers log a warning and fail gracefully at startup without blocking the interactive REPL.
+* **Session Tracking**: Automatically captures `mcp-session-id` response headers (or `sessionId` in response results) and forwards `mcp-session-id` across subsequent calls when interacting with stateful MCP 1.x servers.
+* **Non-Blocking Resilience**: Enforces a **20-second** per-request HTTP timeout (`$MCP_TIMEOUT = 20`) and a bounded **120-second** async task polling timeout (`CODE_MCP_TASK_TIMEOUT`, default `120`). Unreachable servers log a warning and fail gracefully at startup without blocking the interactive REPL.
 
 ---
 
@@ -65,10 +67,11 @@ You can manage remote MCP servers directly inside the agent REPL without restart
 
 | Command | Description | Example |
 | :--- | :--- | :--- |
-| `/mcp` or `/mcp list` | Displays configured servers, connection status, registered tools, and any last error. | `/mcp list` |
-| `/mcp add <name> <url> [headers]` | Connects to an MCP server, queries tools, and persists the updated config. | `/mcp add deepwiki https://mcp.deepwiki.com/mcp` |
-| `/mcp remove <name>` *(aliases: `rm`, `delete`)* | Disconnects the server, unregisters its tools, and updates the config file. | `/mcp remove deepwiki` |
-| `/mcp refresh` *(alias: `reload`)* | Reconnects to all configured servers and refreshes tool declarations. | `/mcp refresh` |
+| `/mcp` or `/mcp list` | Displays configured servers, connection status, protocol mode (`MCP 2.0` / `1.x`) and version, registered tools, skill counts, and any last error. | `/mcp list` |
+| `/mcp add <name> <url> [headers]` | Connects to an MCP server, queries tools/skills, and persists the updated config. | `/mcp add deepwiki https://mcp.deepwiki.com/mcp` |
+| `/mcp remove <name>` *(aliases: `rm`, `delete`)* | Disconnects the server, unregisters its tools and skills, and updates the config file. | `/mcp remove deepwiki` |
+| `/mcp refresh` *(alias: `reload`)* | Reconnects to all configured servers and refreshes tool and skill declarations. | `/mcp refresh` |
+| `/mcp skills` | Lists all remote skills discovered via `skills/list` across connected MCP 2.0 servers. | `/mcp skills` |
 | `/mcp help` | Displays interactive `/mcp` usage instructions. | `/mcp help` |
 
 ### Automatic Configuration Persistence
@@ -87,6 +90,11 @@ Connected to MCP server 'private-db'. Discovered 4 tool(s). Saved to /Users/user
 ---
 
 ## 4. Protocol Features & Compatibility
+
+### MCP 2.0 Extensions (`2026-07-28`)
+* **Async Tasks (`io.modelcontextprotocol/tasks`)**: When `tools/call` returns a non-terminal task handle (`taskId`), PPCodeAgent polls `tasks/get` in pure Perl (`select()`) up to `CODE_MCP_TASK_TIMEOUT` seconds (default `120`), sending `tasks/cancel` on timeout.
+* **Interactive Elicitation (`form` & `url`)**: When a task enters `input_required`, PPCodeAgent prompts interactively for `form` schema fields (enforcing `required`, `enum`, `default`, and `boolean`/`integer`/`number`/`string` coercion) or `url` confirmations, submitting the response via `tasks/update`. Non-TTY sessions safely decline (`action: "decline"`) without hanging.
+* **Skills over MCP (`io.modelcontextprotocol/skills`)**: Connected servers advertising `skills` are queried via paginated `skills/list` and surfaced in `<available_skills>` (sanitized against prompt injection). The agent loads remote skill instructions on demand using the built-in `mcp_read_resource` tool (`resources/read`), gated by `confirm_tool()` and `<untrusted_tool_output>` spotlighting.
 
 ### SSE & Streaming Transport
 Modern MCP frameworks (such as FastMCP and DeepWiki) require clients to accept both `application/json` and `text/event-stream`. PPCodeAgent automatically sends:

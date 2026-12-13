@@ -78,7 +78,7 @@ When a task matches a skill below, use read_file on its path to load its full in
 ```
 
 1. **Compact Indexing**: Only the single-line summary (`scope`, `name`, `description`, and `path`) enters the system prompt.
-2. **On-Demand Activation**: When a task matches a listed skill, the agent calls `read_file` on its `SKILL.md` path to load the full instructions before acting.
+2. **On-Demand Activation**: When a task matches a listed local skill, the agent calls `read_file` on its `SKILL.md` path to load the full instructions before acting. When a task matches a remote MCP 2.0 skill (`[mcp:<server>] ... (uri: ...)` discovered via `skills/list`), the agent calls `mcp_read_resource` (`resources/read`).
 3. **Sub-Agent Token Conservation**: Both `plan` and `build` sub-agents invoked via `invoke_subagent` pass `$include_skills = 0` to `get_effective_system_prompt()`, omitting `<available_skills>` so delegated sub-tasks stay focused and lightweight.
 
 ---

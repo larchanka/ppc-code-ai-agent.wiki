@@ -19,6 +19,7 @@ All native tools are implemented in **100% pure Perl 5.8.6** (`src/tools.pl`) wi
 | 7 | `run_shell` | Execute command in isolated `/bin/sh` process group | **Yes** | Yes |
 | 8 | `fetch_url` | Fetch HTTP/HTTPS text via system or bundled TLS `curl` | **Yes** | Yes |
 | 9 | `invoke_subagent` | Delegate to isolated `plan` (read-only) or `build` sub-agent | Sub-agent side effects gated | Yes |
+| + | `mcp_read_resource` | Read remote MCP 2.0 resource / skill URI (`resources/read`) | **Yes** | Yes |
 | + | `mcp__<server>__<tool>` | Dynamically registered remote MCP tools over HTTP/SSE | **Yes** | Yes |
 
 ---
@@ -171,7 +172,7 @@ Spawns a specialized sub-agent synchronously in-process with its own fresh, isol
 * **`task`** *(string, required)*: Clear, detailed task description and instructions for the sub-agent.
 * **`subagent_type`** *(string, optional)*: Sub-agent role (defaults to `"build"`):
   * `"plan"`: Strictly read-only exploration agent restricted to `read_file`, `list_dir`, `grep`, and `glob` only. Cannot write/edit files, run shell commands, fetch URLs, or invoke remote MCP tools.
-  * `"build"`: Implementation agent with access to all native tools (`read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `glob`, `run_shell`, `fetch_url`) plus connected remote MCP tools, excluding `invoke_subagent`.
+  * `"build"`: Implementation agent with access to all native tools (`read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `glob`, `run_shell`, `fetch_url`) plus connected remote MCP tools, excluding `invoke_subagent` and `mcp_read_resource`.
 * **`model`** *(string, optional)*: Custom model ID to use for this sub-agent invocation (defaults to the main agent's active model when omitted, empty, or invalid for Gemini). Temporarily scopes `$MODEL` (and `$API_URL` for Gemini) via `local` so the main agent's configuration is automatically restored on return or error. Displayed inline as `[Sub-agent: <type> (<model>)]` in the start banner and tool summary.
 
 ### Constraints, Environment & Safety
