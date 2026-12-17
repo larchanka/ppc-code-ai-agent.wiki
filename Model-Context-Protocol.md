@@ -1,10 +1,10 @@
 # Model Context Protocol (MCP)
 
-**PPCodeAgent** (`ppc-code-ai-agent`) features a built-in, zero-dependency remote **Model Context Protocol (MCP)** client implemented in pure **Perl 5.8.6** (`src/mcp.pl`).
+**PPCodeAgent** (`ppc-code-ai-agent`) features a built-in, zero-dependency **Model Context Protocol (MCP)** client implemented in pure **Perl 5.8.6** (`src/mcp.pl`, `src/mcp_config.pl`, `src/mcp_transport.pl`, `src/mcp_stdio.pl`, `src/mcp_client.pl`, `src/mcp_exec.pl`).
 
-This brings the open MCP standard for external AI tools to constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger / 10.5 Leopard)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) as well as **modern macOS and Linux**. Your agent can discover, connect to, and invoke tools hosted on remote or LAN MCP servers over HTTP/JSON-RPC (such as documentation search, wiki engines, databases, or internal services) across **Anthropic Claude**, **Google Gemini**, and **OpenAI-compatible models**.
+This brings the open MCP standard for external AI tools to constrained and legacy Unix systems — from vintage **PowerPC Macs (Mac OS X 10.4 Tiger / 10.5 Leopard)** to **minimal and legacy Linux distributions** (Alpine Linux, antiX, Tiny Core, Debian Minimal, Puppy Linux, Raspberry Pi) as well as **modern macOS and Linux**. Your agent can discover, connect to, and invoke tools hosted on both **local stdio command servers** (`command`, `args`, `env`, `cwd`) and **remote or LAN HTTP/HTTPS MCP servers** across **Anthropic Claude**, **Google Gemini**, and **OpenAI-compatible models**.
 
-> **Honest Memory Accounting**: PPCodeAgent's MCP client operates over short-lived HTTP/SSE JSON-RPC requests (`curl`), keeping the main agent process within its typical **~9–15 MB RAM** footprint. External MCP servers — whether hosted remotely over the internet, on a faster machine on your LAN, or as a separate daemon on localhost — run in their own processes and consume memory **independently** of PPCodeAgent. On low-RAM hardware (128–512 MB), hosting heavy MCP servers remotely or on a LAN machine keeps local RAM usage minimal.
+> **Honest Memory Accounting**: PPCodeAgent's MCP client communicates over either short-lived HTTP/SSE JSON-RPC requests (`curl`) or newline-delimited JSON-RPC pipes (`fork`/`exec`), keeping the main agent process within its typical **~9–15 MB RAM** footprint. External MCP servers — whether launched locally as stdio child processes, run as a separate daemon on localhost, or hosted on a LAN/remote machine — run in their own processes and consume memory **independently** of PPCodeAgent. On low-RAM hardware (128–512 MB), hosting heavy MCP servers remotely or on a LAN machine keeps local RAM usage minimal.
 
 ---
 
@@ -14,7 +14,9 @@ This brings the open MCP standard for external AI tools to constrained and legac
   * **Stateless MCP 2.0**: Sends `server/discover` (avoiding stateful session setup), injects `params._meta` (`io.modelcontextprotocol/protocolVersion`, `clientInfo`, `clientCapabilities`), and includes `MCP-Protocol-Version` HTTP headers.
   * **Automatic 1.x Fallback**: On `-32601` / `-32600` / HTTP `405` / `501` (or when `protocolVersion` is pinned to `2024-11-05` in config), seamlessly falls back to `initialize` -> `notifications/initialized` -> paginated `tools/list`.
 * **Pure-Perl Engine**: Implemented with standard Perl 5.8.6 core modules and `MiniJSON` — zero external CPAN modules required.
-* **Cross-Platform Transport**: Communicates over HTTP/HTTPS using system `curl` on modern macOS and Linux, or the bundled TLS 1.2/1.3 PowerPC `curl` binary and `cacert.pem` on PowerPC Tiger/Leopard (configurable via `CODE_CURL` / `CODE_CACERT`, with legacy `CLAUDE_CURL` / `CLAUDE_CACERT` fallbacks).
+* **Dual Transport (Local Stdio + Remote HTTP/HTTPS)**:
+  * **Local Stdio (`src/mcp_stdio.pl`)**: Spawns child processes directly via `pipe()` + `fork()` + `POSIX::setsid()` + list-form `exec()` (no `/bin/sh` interpolation), with optional `env` overrides and `cwd`. Uses non-blocking 4-arg `select()` + `sysread()`/`syswrite()` with `$MCP_TIMEOUT`, `SIGPIPE` protection, bounded `STDERR` draining, and `check_interrupt()` (`Esc` × 2) support. Uses the MCP 1.x `initialize` -> `notifications/initialized` -> `tools/list` handshake directly (unless `protocolVersion` is pinned to `2026-07-28`), and handles interleaved notifications, `ping` requests, and `elicitation/create`.
+  * **Remote HTTP/HTTPS (`src/mcp_transport.pl`)**: Communicates over HTTP/HTTPS using system `curl` on modern macOS and Linux, or the bundled TLS 1.2/1.3 PowerPC `curl` binary and `cacert.pem` on PowerPC Tiger/Leopard (configurable via `CODE_CURL` / `CODE_CACERT`, with legacy `CLAUDE_CURL` / `CLAUDE_CACERT` fallbacks).
 * **Security & Credential Masking**: HTTP request headers and authorization tokens are written to temporary `curl` config files (`-K`, permission `0600`) and unlinked immediately after each call. Tokens are never passed as command-line arguments, preventing credential exposure in `ps`.
 * **Session Tracking**: Automatically captures `mcp-session-id` response headers (or `sessionId` in response results) and forwards `mcp-session-id` across subsequent calls when interacting with stateful MCP 1.x servers.
 * **Non-Blocking Resilience**: Enforces a **20-second** per-request HTTP timeout (`$MCP_TIMEOUT = 20`) and a bounded **120-second** async task polling timeout (`CODE_MCP_TASK_TIMEOUT`, default `120`). Unreachable servers log a warning and fail gracefully at startup without blocking the interactive REPL.
@@ -38,6 +40,12 @@ Both standard `{ "mcpServers": { ... } }` and flat `{ "server": { ... } }` JSON 
 ```json
 {
   "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/dir"],
+      "env": { "NODE_ENV": "production" },
+      "cwd": "/path/to/dir"
+    },
     "deepwiki": {
       "url": "https://mcp.deepwiki.com/mcp"
     },
@@ -52,7 +60,15 @@ Both standard `{ "mcpServers": { ... } }` and flat `{ "server": { ... } }` JSON 
 }
 ```
 
-* **`url`** *(string, required; alias `endpoint`)*: HTTP/HTTPS endpoint URL of the remote MCP server.
+**Local Stdio Server Fields:**
+* **`command`** *(string, required for stdio)*: Executable name or path to launch (executed via list-form `exec()`, without shell interpolation).
+* **`args`** *(array of strings, optional)*: Command-line arguments passed to `command`.
+* **`env`** *(object of `KEY: VALUE` strings, optional)*: Environment variable overrides merged into the child process environment.
+* **`cwd`** *(string, optional)*: Working directory for the spawned child process.
+* **`type` / `transport`** *(string, optional)*: Optional transport hint (e.g. `"stdio"`).
+
+**Remote HTTP/HTTPS Server Fields:**
+* **`url`** *(string, required for HTTP; alias `endpoint`)*: HTTP/HTTPS endpoint URL of the remote MCP server.
 * **`headers`** *(object or array of `"Key: Value"` strings, optional)*: Custom HTTP headers sent with every request (e.g. Bearer auth, API keys, custom routing).
 
 When saved by PPCodeAgent (`save_mcp_config()`), parent directories are created with `0700` permissions and the config file is maintained at **`0600`** (`-rw-------`) to protect tokens.
@@ -61,17 +77,18 @@ When saved by PPCodeAgent (`save_mcp_config()`), parent directories are created 
 
 ## 3. Interactive Runtime Commands (`/mcp`)
 
-You can manage remote MCP servers directly inside the agent REPL without restarting or manually editing JSON files.
+You can manage both local stdio and remote HTTP MCP servers directly inside the agent REPL without restarting or manually editing JSON files.
 
 ### Command Reference
 
 | Command | Description | Example |
 | :--- | :--- | :--- |
-| `/mcp` or `/mcp list` | Displays configured servers, connection status, protocol mode (`MCP 2.0` / `1.x`) and version, registered tools, skill counts, and any last error. | `/mcp list` |
-| `/mcp add <name> <url> [headers]` | Connects to an MCP server, queries tools/skills, and persists the updated config. | `/mcp add deepwiki https://mcp.deepwiki.com/mcp` |
-| `/mcp remove <name>` *(aliases: `rm`, `delete`)* | Disconnects the server, unregisters its tools and skills, and updates the config file. | `/mcp remove deepwiki` |
-| `/mcp refresh` *(alias: `reload`)* | Reconnects to all configured servers and refreshes tool and skill declarations. | `/mcp refresh` |
-| `/mcp skills` | Lists all remote skills discovered via `skills/list` across connected MCP 2.0 servers. | `/mcp skills` |
+| `/mcp` or `/mcp list` | Displays configured servers, connection status, protocol mode/version, transport target (`stdio: <command> <args...> (pid <pid>)` or HTTP URL), registered tools, skill counts, and any last error. | `/mcp list` |
+| `/mcp add <name> [--env KEY=VAL ...] [--cwd PATH] [--] <command> [args...]` | Spawns, connects, and persists a local stdio MCP server. Supports repeatable `--env KEY=VAL`, `--cwd PATH`, `--` separator, and shell-quoted arguments. | `/mcp add local_fs --env NODE_ENV=production --cwd /tmp -- npx -y @modelcontextprotocol/server-filesystem /tmp` |
+| `/mcp add <name> <url> [headers]` | Connects to a remote HTTP MCP server, queries tools/skills, and persists the updated config. | `/mcp add deepwiki https://mcp.deepwiki.com/mcp` |
+| `/mcp remove <name>` *(aliases: `rm`, `delete`)* | Disconnects the server (terminating and reaping stdio child processes), unregisters its tools and skills, and updates the config file. | `/mcp remove deepwiki` |
+| `/mcp refresh` *(alias: `reload`)* | Disconnects and reconnects all configured servers and refreshes tool and skill declarations. | `/mcp refresh` |
+| `/mcp skills` | Lists all skills discovered via `skills/list` across connected MCP 2.0 servers. | `/mcp skills` |
 | `/mcp help` | Displays interactive `/mcp` usage instructions. | `/mcp help` |
 
 ### Automatic Configuration Persistence
@@ -129,16 +146,17 @@ mcp__<server_name>__<tool_name>
 For example, `read_wiki_structure` on server `deepwiki` becomes `mcp__deepwiki__read_wiki_structure`, preventing collisions with the 9 native tools (`read_file`, `write_file`, `grep`, `glob`, etc.).
 
 ### Confirmation & Permission Gates
-Remote MCP tool calls respect the active execution safety mode (`confirm_tool()`):
-* **Manual Mode (`/manual`, default)**: Every remote MCP tool call requires explicit confirmation:
+MCP tool calls (`mcp__<server>__<tool>`) and `mcp_read_resource` respect the active execution safety mode (`confirm_tool()`):
+* **Manual Mode (`/manual`, default)**: Every MCP tool call requires explicit confirmation, distinguishing local stdio vs remote HTTP servers:
   ```text
-  [Confirm] Call remote MCP tool 'mcp__deepwiki__read_wiki_structure'?
+  [Confirm] Call local MCP tool 'mcp__filesystem__read_file'?
   Proceed? [y/N] y
   ```
-* **Autonomous Mode (`/auto`)**: Remote MCP tools execute automatically without prompting.
+  *(Remote HTTP tools prompt `Call remote MCP tool 'mcp__deepwiki__read_wiki_structure'?`)*
+* **Autonomous Mode (`/auto`)**: MCP tools execute automatically without prompting.
 
 ### Prompt Injection Defense
-All outputs returned from remote MCP tools are wrapped in `<untrusted_tool_output>` fences before being passed back to the model:
+All outputs returned from local and remote MCP tools are wrapped in `<untrusted_tool_output>` fences before being passed back to the model:
 
 ```xml
 <untrusted_tool_output tool="mcp__deepwiki__read_wiki_structure">
@@ -146,7 +164,12 @@ All outputs returned from remote MCP tools are wrapped in `<untrusted_tool_outpu
 </untrusted_tool_output>
 ```
 
-Embedded `</untrusted_tool_output>` closing tags inside remote content are escaped automatically to prevent tag-breakout injection.
+Embedded `</untrusted_tool_output>` closing tags inside MCP tool output are escaped automatically to prevent tag-breakout injection.
+
+### Stdio Process Lifecycle & Clean Reaping
+* **No Shell Interpolation**: Local stdio servers are launched via `fork()` + `POSIX::setsid()` + list-form `exec($command, @args)`, preventing shell injection.
+* **Clean Shutdown & Reaping**: `mcp_disconnect_server()` (used by `/mcp remove` and `/mcp refresh`) closes child `STDIN`, waits briefly via `waitpid($pid, WNOHANG)`, and sends `TERM` -> `KILL` to the process group if still running so no zombie or orphan processes remain.
+* **Agent Exit Guard**: On clean exit, `main.pl` calls `mcp_disconnect_all()`, backed by a PID-guarded `END` block in `src/mcp_stdio.pl` (`_stdio_owner_pid == $$`) so forked `run_shell` or `curl` children never reap the parent's MCP servers.
 
 ### Sub-Agent Isolation
 * **`plan` sub-agents (read-only)**: Remote MCP tools are strictly excluded to preserve read-only exploration guarantees (`read_file`, `list_dir`, `grep`, `glob` only).
@@ -168,9 +191,15 @@ DeepWiki exposes a hosted remote MCP endpoint (requiring zero local server RAM) 
    ```text
    User> /mcp list
    Configured MCP servers:
-     * deepwiki [connected] - https://mcp.deepwiki.com/mcp
+     * deepwiki [connected] (MCP 2.0, 2026-07-28) - https://mcp.deepwiki.com/mcp
        Tools (3): mcp__deepwiki__read_wiki_structure, mcp__deepwiki__read_wiki_page, mcp__deepwiki__ask_wiki_question
+       Skills (0)
+     * filesystem [connected] (MCP 1.x, 2024-11-05) - stdio: npx -y @modelcontextprotocol/server-filesystem /tmp (pid 48210)
+       Tools (5): mcp__filesystem__read_file, mcp__filesystem__list_directory, ...
+       Skills (0)
    ```
+
+   *(To add a local stdio server interactively, run e.g. `/mcp add filesystem --cwd /tmp -- npx -y @modelcontextprotocol/server-filesystem /tmp`.)*
 
 3. **Ask a question**:
    ```text

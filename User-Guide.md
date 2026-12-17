@@ -149,9 +149,10 @@ Toggles tool confirmation mode between autonomous execution (`/auto`) and intera
 ### Model Context Protocol (MCP)
 
 #### `/mcp [subcommand]`
-Manages remote Model Context Protocol (MCP) servers and dynamically discovered tools:
-* `/mcp` or `/mcp list`: View configured servers, connection status, protocol mode/version, registered tools, and skill counts.
-* `/mcp add <name> <url> [headers]`: Connect to a remote MCP server, discover its tools/skills, and save it to `~/.code-agent/mcp.json`.
+Manages local stdio and remote HTTP Model Context Protocol (MCP) servers and dynamically discovered tools:
+* `/mcp` or `/mcp list`: View configured servers, connection status, protocol mode/version, transport target (`stdio: <command> <args...> (pid <pid>)` or URL), registered tools, and skill counts.
+* `/mcp add <name> [--env KEY=VAL ...] [--cwd PATH] [--] <command> [args...]`: Spawn, connect, and persist a local stdio MCP server.
+* `/mcp add <name> <url> [headers]`: Connect to a remote HTTP MCP server, discover its tools/skills, and save it to `~/.code-agent/mcp.json`.
 * `/mcp remove <name>` (aliases: `rm`, `delete`): Disconnect and remove a server from configuration.
 * `/mcp refresh` (alias: `reload`): Re-query tool and skill catalogs from configured servers.
 * `/mcp skills`: List all remote skills discovered from connected MCP 2.0 servers.
